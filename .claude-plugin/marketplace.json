@@ -83,6 +83,13 @@
       "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/find-skills"
     },
     {
+      "name": "github-issues-mcp",
+      "source": "./plugins/github-issues-mcp",
+      "description": "Dependency-free MCP server that wraps the GitHub CLI (gh issue / gh pr) so skills and agents can list, view, create, comment on, edit and close GitHub issues and read pull requests through typed tools instead of shell commands",
+      "category": "automation",
+      "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/github-issues-mcp"
+    },
+    {
       "name": "new-issue",
       "source": "./plugins/new-issue",
       "description": "Slash command that turns the current conversation into a GitHub issue — title, description and labels inferred from what was discussed, created via gh issue create",

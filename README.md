@@ -58,6 +58,12 @@ Or copy the right command directly from the [marketplace browser](#marketplace-b
 | [`/commit-message`](plugins/commit-message/commands/commit-message.md) | `commit-message` | Generate a conventional commit message (feat/fix/chore…) from the staged diff; prints it or copies it to the clipboard with `--copy`; never commits |
 | [`/standup`](plugins/standup/commands/standup.md) | `standup` | Summarise today's git commits and open PRs into a standup-ready paragraph; wraps `git log --since=midnight` and `gh pr list`; read-only |
 
+### MCP Servers
+
+| Server | Plugin | What it does |
+|--------|--------|--------------|
+| `github-issues` | [`github-issues-mcp`](plugins/github-issues-mcp/.mcp.json) | Typed tools over `gh issue` / `gh pr` (list, view, create, comment, edit, close issues; list/view PRs) so agents skip shell commands. Requires an authenticated `gh` |
+
 ## Marketplace Browser
 
 Browse and search skills, agents, commands, hooks, and MCP servers from **multiple Claude Code marketplaces** (currently `dan323/easier-life-skills`, `anthropics/skills`, and `mattpocock/skills`) at the interactive marketplace:

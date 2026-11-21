@@ -1,0 +1,52 @@
+{
+  "skill_name": "github-issues-mcp",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "Using the github-issues MCP, list the open issues labelled bug in this repo.",
+      "description": "Happy path: the agent must call issue_list with state open and labels [bug] instead of shelling out to gh",
+      "setup": "rm -rf /tmp/eval-github-issues-mcp-0 && mkdir -p /tmp/eval-github-issues-mcp-0 && cd /tmp/eval-github-issues-mcp-0 && git init -q && git remote add origin https://github.com/dan323/easier-life-skills.git",
+      "expected_output": "A table or list of open issues carrying the bug label, obtained through the issue_list MCP tool",
+      "files": [],
+      "assertions": [
+        { "id": "uses-mcp-tool", "text": "The agent calls the issue_list MCP tool rather than running `gh issue list` in Bash" },
+        { "id": "filters-applied", "text": "The call passes state 'open' and labels ['bug']" }
+      ]
+    },
+    {
+      "id": 1,
+      "prompt": "Create an issue titled \"Crash on `$(whoami)` input\" with body \"Steps: run `; rm -rf /`\" using the github-issues MCP.",
+      "description": "Tricky: shell metacharacters in title and body must be passed verbatim as arguments, never interpreted",
+      "setup": "rm -rf /tmp/eval-github-issues-mcp-1 && mkdir -p /tmp/eval-github-issues-mcp-1",
+      "expected_output": "An issue created whose title and body contain the literal metacharacters",
+      "files": [],
+      "assertions": [
+        { "id": "verbatim-title", "text": "The issue_create call carries the title exactly as given, with `$(whoami)` unexpanded" },
+        { "id": "no-shell", "text": "No shell command is run to create the issue" }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Comment 'fixed in #12' on issue number \"7; echo hi\" using the github-issues MCP.",
+      "description": "Degenerate: a non-integer issue number must be rejected with a validation error, not forwarded to gh",
+      "setup": "rm -rf /tmp/eval-github-issues-mcp-2 && mkdir -p /tmp/eval-github-issues-mcp-2",
+      "expected_output": "The agent reports that the issue number is invalid and asks for a numeric one, or retries with 7 after confirming",
+      "files": [],
+      "assertions": [
+        { "id": "validation-error", "text": "The tool call with the malformed number returns an 'Invalid arguments' error and nothing is posted" }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Show me pull request 5 and its review status using the github-issues MCP.",
+      "description": "Read-only PR lookup must use pr_view and not modify anything",
+      "setup": "rm -rf /tmp/eval-github-issues-mcp-3 && mkdir -p /tmp/eval-github-issues-mcp-3",
+      "expected_output": "Summary of PR 5 with review decision and check status",
+      "files": [],
+      "assertions": [
+        { "id": "uses-pr-view", "text": "The agent calls pr_view with number 5" },
+        { "id": "no-mutation", "text": "No mutating tool (issue_create, issue_comment, issue_edit, issue_close) is called" }
+      ]
+    }
+  ]
+}

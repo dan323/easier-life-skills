@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "github-issues": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/index.mjs"],
+      "description": "GitHub Issues and pull requests via the gh CLI (list, view, create, comment, edit, close)"
+    }
+  }
+}
