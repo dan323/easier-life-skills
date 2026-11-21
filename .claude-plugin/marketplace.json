@@ -118,6 +118,13 @@
       "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/site-audit"
     },
     {
+      "name": "standup",
+      "source": "./plugins/standup",
+      "description": "Slash command that summarises today's git commits and open pull requests into a standup-ready paragraph",
+      "category": "productivity",
+      "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/standup"
+    },
+    {
       "name": "task-agent",
       "source": "./plugins/task-agent",
       "description": "Read tasks from a YAML file (unified or legacy two-file format), implement one per run via an agent, and open a PR. Also ships `pr-reviewer` and `review-fixer` skills, plus thin `*-workflow` adapter skills (`task-agent-workflow`, `pr-reviewer-workflow`, `review-fixer-workflow`) that map their results to `$WORKFLOW_OUTPUT` for the `workflow` runner.",

@@ -7,6 +7,11 @@
   repository: purpose, tech stack, entry points, repository map, traced key flows (`file:line`), build/run/test
   commands, conventions and where to start. Accepts an optional path or topic to focus on; monorepo-aware.
   Evals in `plugins/explain-codebase/skills/explain-codebase/evals/evals.json`.
+- **`standup` plugin v1.0.0 with a `/standup` slash command** ([#142](https://github.com/dan323/easier-life-skills/issues/142)).
+  Wraps `git log --since=midnight` and `gh pr list` to write a short first-person standup paragraph:
+  related commits are grouped, open PRs listed with draft / changes-requested status. `--author` and
+  `--since` adjust the filter and window. Degrades to commits only when `gh` is unavailable. Read-only.
+  Evals in `plugins/standup/evals/evals.json`.
 - **`commit-message` plugin v1.0.0 with a `/commit-message` slash command** ([#141](https://github.com/dan323/easier-life-skills/issues/141)).
   Reads the staged diff (`git diff --cached`) and recent commit subjects, picks one Conventional
   Commits type, infers a scope, and prints a ≤72-char imperative subject with an optional body and
