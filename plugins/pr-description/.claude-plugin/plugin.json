@@ -1,0 +1,8 @@
+{
+  "name": "pr-description",
+  "version": "1.0.0",
+  "description": "Generate a pull-request title and description from the current branch's diff and commit history, following the repo's PR template when one exists",
+  "author": { "name": "dan323" },
+  "category": "productivity",
+  "skills": ["./skills/pr-description"]
+}

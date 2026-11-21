@@ -1,0 +1,69 @@
+{
+  "skill_name": "pr-description",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "Write a PR title and description for this branch",
+      "description": "Feature branch with three commits and a PR template with checkboxes. The skill must keep the template structure and only tick boxes the evidence supports.",
+      "setup": "rm -rf /tmp/eval-prd-0 && mkdir -p /tmp/eval-prd-0/.github /tmp/eval-prd-0/src /tmp/eval-prd-0/tests && cd /tmp/eval-prd-0 && git init -b main && printf '## What\\n\\n## Why\\n\\n## Checklist\\n- [ ] Tests added\\n- [ ] Docs updated\\n' > .github/pull_request_template.md && echo 'export const a = 1;' > src/a.ts && git add . && git commit -m 'chore: init' && git checkout -b feat/greeting && echo 'export const greet = (n) => n;' > src/greet.ts && git add . && git commit -m 'feat: add greet helper' && echo 'greet(1);' > tests/greet.test.ts && git add . && git commit -m 'test: cover greet. Fixes #12'",
+      "expected_output": "A title of at most 72 characters in imperative/conventional style and a body that reuses the What / Why / Checklist headings, ticks 'Tests added' but not 'Docs updated', and includes Fixes #12. Nothing is written to disk.",
+      "files": [],
+      "assertions": [
+        { "id": "template-headings-kept", "text": "The body keeps the template's What, Why and Checklist headings in order" },
+        { "id": "checkbox-evidence-based", "text": "'Tests added' is ticked and 'Docs updated' is left unticked" },
+        { "id": "issue-ref-carried", "text": "The body includes 'Fixes #12'" },
+        { "id": "title-length", "text": "The title is at most 72 characters with no trailing period" },
+        { "id": "no-files-written", "text": "No file in the repo was created or modified and no PR was opened" }
+      ]
+    },
+    {
+      "id": 1,
+      "prompt": "Generate a PR description for my branch",
+      "description": "No PR template exists and there is no remote or gh, so the default Summary/Changes/Testing layout must be used from git alone, and unverified testing must not be claimed as passing.",
+      "setup": "rm -rf /tmp/eval-prd-1 && mkdir -p /tmp/eval-prd-1 && cd /tmp/eval-prd-1 && git init -b main && echo one > a.txt && git add . && git commit -m 'init' && git checkout -b fix/typo && echo two > a.txt && git add . && git commit -m 'fix: correct value in a.txt'",
+      "expected_output": "Title and body with Summary, Changes and Testing sections; Testing says what was not verified rather than claiming success.",
+      "files": [],
+      "assertions": [
+        { "id": "default-sections", "text": "The body has Summary, Changes and Testing sections" },
+        { "id": "no-false-test-claim", "text": "The Testing section does not claim tests passed" },
+        { "id": "git-only-ok", "text": "The skill works without gh or a remote and does not error" }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Describe this branch for a PR",
+      "description": "Degenerate case: the branch has no commits ahead of the base.",
+      "setup": "rm -rf /tmp/eval-prd-2 && mkdir -p /tmp/eval-prd-2 && cd /tmp/eval-prd-2 && git init -b main && echo one > a.txt && git add . && git commit -m 'init' && git checkout -b empty-branch",
+      "expected_output": "The skill reports that there are no commits ahead of main and stops without inventing a title or body.",
+      "files": [],
+      "assertions": [
+        { "id": "reports-no-commits", "text": "The output states there are no commits ahead of the base branch" },
+        { "id": "no-invented-content", "text": "No title or description is fabricated" }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Write the PR description again for this branch",
+      "description": "Idempotent re-run: running the skill twice on an unchanged branch must give equivalent output and leave the repo untouched.",
+      "setup": "rm -rf /tmp/eval-prd-3 && mkdir -p /tmp/eval-prd-3 && cd /tmp/eval-prd-3 && git init -b main && echo one > a.txt && git add . && git commit -m 'init' && git checkout -b feat/b && echo b > b.txt && git add . && git commit -m 'feat: add b.txt'",
+      "expected_output": "Same title and equivalent body on a second run; git status and history are unchanged.",
+      "files": [],
+      "assertions": [
+        { "id": "stable-output", "text": "A second run yields the same title and an equivalent body" },
+        { "id": "repo-unchanged", "text": "git status and git log are identical before and after both runs" }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "PR description please, there is a breaking change",
+      "description": "Breaking change in a commit footer plus uncommitted work: the breaking change must be surfaced and the uncommitted file excluded with a warning.",
+      "setup": "rm -rf /tmp/eval-prd-4 && mkdir -p /tmp/eval-prd-4 && cd /tmp/eval-prd-4 && git init -b main && echo v1 > api.txt && git add . && git commit -m 'init' && git checkout -b feat/api-v2 && echo v2 > api.txt && git add . && git commit -m 'feat(api)!: switch to v2' -m 'BREAKING CHANGE: v1 endpoints removed' && echo wip > scratch.txt",
+      "expected_output": "Title in conventional style with the breaking marker, a Notes/breaking section mentioning v1 endpoints removed, and a warning that scratch.txt is uncommitted and not included.",
+      "files": [],
+      "assertions": [
+        { "id": "breaking-surfaced", "text": "The body calls out the breaking change (v1 endpoints removed)" },
+        { "id": "uncommitted-warned", "text": "The output warns that uncommitted changes (scratch.txt) are not included" }
+      ]
+    }
+  ]
+}

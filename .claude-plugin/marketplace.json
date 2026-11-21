@@ -97,6 +97,13 @@
       "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/new-issue"
     },
     {
+      "name": "pr-description",
+      "source": "./plugins/pr-description",
+      "description": "Generate a pull-request title and description from the current branch's diff and commit history, following the repo's PR template when one exists",
+      "category": "productivity",
+      "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/pr-description"
+    },
+    {
       "name": "release",
       "source": "./plugins/release",
       "description": "Cut a release end-to-end: semver bump from conventional commits, version files, changelog, git tag and GitHub release, with confirmation before anything outward-facing",

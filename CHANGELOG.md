@@ -18,6 +18,12 @@
   `issue_close`, `pr_list`, `pr_view`. `gh` is invoked with `execFile` and an argument array (no shell), with
   validated numbers, repo names and enums. Read tools carry `readOnlyHint`. Needs `gh` installed and authenticated.
   Tests in `tests/github-issues-mcp.test.ts`; evals in `plugins/github-issues-mcp/evals/evals.json`.
+- **`pr-description` plugin v1.0.0** ([#39](https://github.com/dan323/easier-life-skills/issues/39)).
+  Generates a PR title (<=72 chars, imperative / Conventional Commits) and description from the branch's
+  diff and commit history, filling the repo's PR template (`.github/pull_request_template.md` and variants)
+  when present and ticking checkboxes only when the evidence supports it. Read-only (prints, never pushes or
+  opens a PR); falls back to git only without `gh`; stops cleanly when there are no commits ahead of the base.
+  Evals in `plugins/pr-description/skills/pr-description/evals/evals.json`.
 - **`commit-message` plugin v1.0.0 with a `/commit-message` slash command** ([#141](https://github.com/dan323/easier-life-skills/issues/141)).
   Reads the staged diff (`git diff --cached`) and recent commit subjects, picks one Conventional
   Commits type, infers a scope, and prints a ≤72-char imperative subject with an optional body and
