@@ -7,6 +7,23 @@
   repository: purpose, tech stack, entry points, repository map, traced key flows (`file:line`), build/run/test
   commands, conventions and where to start. Accepts an optional path or topic to focus on; monorepo-aware.
   Evals in `plugins/explain-codebase/skills/explain-codebase/evals/evals.json`.
+- **`standup` plugin v1.0.0 with a `/standup` slash command** ([#142](https://github.com/dan323/easier-life-skills/issues/142)).
+  Wraps `git log --since=midnight` and `gh pr list` to write a short first-person standup paragraph:
+  related commits are grouped, open PRs listed with draft / changes-requested status. `--author` and
+  `--since` adjust the filter and window. Degrades to commits only when `gh` is unavailable. Read-only.
+  Evals in `plugins/standup/evals/evals.json`.
+- **`github-issues-mcp` plugin v1.0.0: GitHub Issues MCP server** ([#147](https://github.com/dan323/easier-life-skills/issues/147)).
+  A dependency-free Node MCP server (`plugins/github-issues-mcp/server/`, declared in `.mcp.json`) wrapping
+  `gh issue` / `gh pr` as typed tools: `issue_list`, `issue_view`, `issue_create`, `issue_comment`, `issue_edit`,
+  `issue_close`, `pr_list`, `pr_view`. `gh` is invoked with `execFile` and an argument array (no shell), with
+  validated numbers, repo names and enums. Read tools carry `readOnlyHint`. Needs `gh` installed and authenticated.
+  Tests in `tests/github-issues-mcp.test.ts`; evals in `plugins/github-issues-mcp/evals/evals.json`.
+- **`pr-description` plugin v1.0.0** ([#39](https://github.com/dan323/easier-life-skills/issues/39)).
+  Generates a PR title (<=72 chars, imperative / Conventional Commits) and description from the branch's
+  diff and commit history, filling the repo's PR template (`.github/pull_request_template.md` and variants)
+  when present and ticking checkboxes only when the evidence supports it. Read-only (prints, never pushes or
+  opens a PR); falls back to git only without `gh`; stops cleanly when there are no commits ahead of the base.
+  Evals in `plugins/pr-description/skills/pr-description/evals/evals.json`.
 - **`commit-message` plugin v1.0.0 with a `/commit-message` slash command** ([#141](https://github.com/dan323/easier-life-skills/issues/141)).
   Reads the staged diff (`git diff --cached`) and recent commit subjects, picks one Conventional
   Commits type, infers a scope, and prints a ≤72-char imperative subject with an optional body and

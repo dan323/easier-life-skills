@@ -40,6 +40,7 @@ Or copy the right command directly from the [marketplace browser](#marketplace-b
 | [`workflow`](plugins/workflow/skills/workflow/SKILL.md)                                           | Run multi-step skill workflows declared in workflow YAML — `${{ … }}` interpolation, `if` conditions, `for_each` / `until` loops (also over groups of steps, e.g. review→fix until clean), `retry`          |
 | [`auto-board-task`](plugins/auto-board-task/skills/auto-board-task/SKILL.md)                      | Process the top Todo card on a GitHub Project end-to-end â€” bundles the `gh-project-sync` board â‡„ `tasks.yml` reconciler and chains it with `task-agent` via the `workflow` skill so one invocation pulls the board into `tasks.yml`, claims the top Todo card (**In Progress**), opens a PR for exactly that task, and syncs the card to **In Review** with the PR link |
 | [`security-review`](plugins/security-review/skills/security-review/SKILL.md)                     | Scan a codebase for OWASP Top-10 vulnerabilities, hardcoded secrets, insecure dependencies, and unsafe patterns. Read-only report ranked by severity (Critical / High / Medium / Low) |
+| [`pr-description`](plugins/pr-description/skills/pr-description/SKILL.md) | Generate a PR title and description from the branch's diff and commits, following the repo's PR template if one exists. Read-only; falls back to git only without `gh` |
 | [`ci-doctor`](plugins/ci-doctor/skills/ci-doctor/SKILL.md) | Diagnose failing GitHub Actions runs: fetches failed-step logs (`gh run view --log-failed`), classifies each failure (test, lint/type, dependency, flaky/timeout, config/secrets) and proposes a fix. Read-only; falls back to pasted logs without `gh` |
 | [`explain-codebase`](plugins/explain-codebase/skills/explain-codebase/SKILL.md) | Onboarding guide for an unfamiliar repo: purpose, stack, entry points, architecture map, key flows, and build/test commands. Read-only |
 
@@ -56,6 +57,13 @@ Or copy the right command directly from the [marketplace browser](#marketplace-b
 |---------------------------------------------------------|-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`/new-issue`](plugins/new-issue/commands/new-issue.md) | `new-issue` | Create a GitHub issue from the current conversation — title, body and labels (from the repo's existing set) inferred from what was discussed; wraps `gh issue create` |
 | [`/commit-message`](plugins/commit-message/commands/commit-message.md) | `commit-message` | Generate a conventional commit message (feat/fix/chore…) from the staged diff; prints it or copies it to the clipboard with `--copy`; never commits |
+| [`/standup`](plugins/standup/commands/standup.md) | `standup` | Summarise today's git commits and open PRs into a standup-ready paragraph; wraps `git log --since=midnight` and `gh pr list`; read-only |
+
+### MCP Servers
+
+| Server | Plugin | What it does |
+|--------|--------|--------------|
+| `github-issues` | [`github-issues-mcp`](plugins/github-issues-mcp/.mcp.json) | Typed tools over `gh issue` / `gh pr` (list, view, create, comment, edit, close issues; list/view PRs) so agents skip shell commands. Requires an authenticated `gh` |
 
 ## Marketplace Browser
 

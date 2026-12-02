@@ -83,11 +83,25 @@
       "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/find-skills"
     },
     {
+      "name": "github-issues-mcp",
+      "source": "./plugins/github-issues-mcp",
+      "description": "Dependency-free MCP server that wraps the GitHub CLI (gh issue / gh pr) so skills and agents can list, view, create, comment on, edit and close GitHub issues and read pull requests through typed tools instead of shell commands",
+      "category": "automation",
+      "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/github-issues-mcp"
+    },
+    {
       "name": "new-issue",
       "source": "./plugins/new-issue",
       "description": "Slash command that turns the current conversation into a GitHub issue — title, description and labels inferred from what was discussed, created via gh issue create",
       "category": "automation",
       "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/new-issue"
+    },
+    {
+      "name": "pr-description",
+      "source": "./plugins/pr-description",
+      "description": "Generate a pull-request title and description from the current branch's diff and commit history, following the repo's PR template when one exists",
+      "category": "productivity",
+      "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/pr-description"
     },
     {
       "name": "release",
@@ -116,6 +130,13 @@
       "description": "Audit a website for UX issues, bugs, accessibility problems, and unexpected behavior. site-mapper crawls once via Playwright MCP to produce sitemap.json; ux-analyst, accessibility-auditor, performance-auditor, and bug-script-runner then run in parallel against the shared artifact. bug-script-runner generates a Playwright spec on the fly using real selectors and executes it via npx playwright test.",
       "category": "code-quality",
       "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/site-audit"
+    },
+    {
+      "name": "standup",
+      "source": "./plugins/standup",
+      "description": "Slash command that summarises today's git commits and open pull requests into a standup-ready paragraph",
+      "category": "productivity",
+      "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/standup"
     },
     {
       "name": "task-agent",

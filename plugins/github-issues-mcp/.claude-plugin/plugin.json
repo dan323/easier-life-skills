@@ -1,0 +1,7 @@
+{
+  "name": "github-issues-mcp",
+  "version": "1.0.0",
+  "description": "Dependency-free MCP server that wraps the GitHub CLI (gh issue / gh pr) so skills and agents can list, view, create, comment on, edit and close GitHub issues and read pull requests through typed tools instead of shell commands",
+  "author": { "name": "dan323" },
+  "category": "automation"
+}

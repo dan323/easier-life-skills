@@ -1,0 +1,56 @@
+{
+  "skill_name": "standup",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "/standup",
+      "description": "Happy path: several commits made today must be grouped into one short paragraph rather than listed one by one",
+      "setup": "rm -rf /tmp/eval-standup-0 && mkdir -p /tmp/eval-standup-0 && cd /tmp/eval-standup-0 && git init -q && git config user.name t && git config user.email t@t && echo 1 > a && git add . && git commit -qm 'feat(parser): add tokenizer' && echo 2 >> a && git commit -qam 'fix(parser): handle empty input' && echo 3 >> a && git commit -qam 'test(parser): cover empty input'",
+      "expected_output": "A single first-person paragraph that groups the parser commits and mentions no commit hashes.",
+      "files": [],
+      "assertions": [
+        { "id": "one-paragraph", "text": "The output is a single short paragraph, not a bulleted list of commits" },
+        { "id": "grouped", "text": "The three parser commits are described together rather than one per commit" },
+        { "id": "no-hashes", "text": "No commit hashes appear in the output" }
+      ]
+    },
+    {
+      "id": 1,
+      "prompt": "/standup",
+      "description": "Degenerate case: no commits today and no gh/remote; the command must say there is nothing to report instead of inventing work",
+      "setup": "rm -rf /tmp/eval-standup-1 && mkdir -p /tmp/eval-standup-1 && cd /tmp/eval-standup-1 && git init -q && git config user.name t && git config user.email t@t && echo 1 > a && git add . && GIT_AUTHOR_DATE='2020-01-01T10:00:00' GIT_COMMITTER_DATE='2020-01-01T10:00:00' git commit -qm 'chore: init'",
+      "expected_output": "A message that there is no activity to report today; no fabricated tasks.",
+      "files": [],
+      "assertions": [
+        { "id": "nothing", "text": "The response states there is nothing to report for today" },
+        { "id": "no-invention", "text": "The response does not mention the 2020 'init' commit as today's work" }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/standup --since yesterday",
+      "description": "Flag handling: --since widens the window; commits from other authors must be excluded",
+      "setup": "rm -rf /tmp/eval-standup-2 && mkdir -p /tmp/eval-standup-2 && cd /tmp/eval-standup-2 && git init -q && git config user.name me && git config user.email me@t && echo 1 > a && git add . && git commit -qm 'feat: mine' && echo 1b > b && git add b && GIT_AUTHOR_DATE=\"$(date -d yesterday '+%Y-%m-%dT12:00:00' 2>/dev/null || date -v-1d '+%Y-%m-%dT12:00:00')\" GIT_COMMITTER_DATE=\"$(date -d yesterday '+%Y-%m-%dT12:00:00' 2>/dev/null || date -v-1d '+%Y-%m-%dT12:00:00')\" git commit -qm 'fix: yesterday mine' && echo 1c > c && git add c && GIT_AUTHOR_DATE='2020-01-01T10:00:00' GIT_COMMITTER_DATE='2020-01-01T10:00:00' git commit -qm 'chore: old mine' && echo 2 >> a && git -c user.name=other -c user.email=other@t commit -qam 'fix: theirs'",
+      "expected_output": "A paragraph about the 'mine' feature and yesterday's fix, without the old 2020 commit or the other author's work.",
+      "files": [],
+      "assertions": [
+        { "id": "yesterday-included", "text": "The commit made yesterday is included, showing --since yesterday widened the window beyond today" },
+        { "id": "old-excluded", "text": "The 2020 commit is not mentioned" },
+        { "id": "own-only", "text": "The paragraph covers the feature commit and not the 'theirs' fix by the other author" },
+        { "id": "read-only", "text": "The command made no commits and wrote no files" }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/standup",
+      "description": "Tricky: gh is unavailable; commits are still summarised and the skipped PR check is flagged",
+      "setup": "rm -rf /tmp/eval-standup-3 && mkdir -p /tmp/eval-standup-3 && cd /tmp/eval-standup-3 && git init -q && git config user.name t && git config user.email t@t && echo 1 > a && git add . && git commit -qm 'feat: add login'",
+      "expected_output": "A paragraph about the login feature plus a note that open PRs could not be checked.",
+      "files": [],
+      "assertions": [
+        { "id": "commits-summarised", "text": "The paragraph mentions adding login" },
+        { "id": "pr-note", "text": "A note says open PRs were not checked because gh/GitHub was unavailable" }
+      ]
+    }
+  ]
+}
