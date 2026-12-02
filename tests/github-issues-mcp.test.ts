@@ -46,4 +46,34 @@ describe('github-issues MCP server', () => {
     expect(err.error.code).toBe(-32601);
     expect(await handle({ jsonrpc: '2.0', method: 'notifications/initialized' })).toBeNull();
   });
+
+
+  it('does not crash on non-object payloads', async () => {
+    for (const bad of [null, 1, 'x', [] as any]) {
+      const res = await handle(bad);
+      expect(res.error.code).toBe(-32600);
+    }
+  });
+
+  it('echoes a supported protocolVersion and falls back otherwise', async () => {
+    const a = await handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } });
+    expect(a.result.protocolVersion).toBe('2024-11-05');
+    const b = await handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } });
+    expect(b.result.protocolVersion).toBe('2025-06-18');
+  });
+
+  it('never responds to requests without an id', async () => {
+    expect(await handle({ jsonrpc: '2.0', method: 'tools/list' })).toBeNull();
+    expect(await handle({ jsonrpc: '2.0', method: 'initialize' })).toBeNull();
+  });
+
+  it('issue_edit can clear a body but still rejects an empty edit', async () => {
+    let seen: string[] = [];
+    const run = async (argv: string[]) => { seen = argv; return { ok: true, text: 'ok' }; };
+    const res = await callTool('issue_edit', { number: 5, body: '' }, run);
+    expect(res.isError).toBe(false);
+    expect(seen).toEqual(['issue', 'edit', '5', '--body', '']);
+    const none = await callTool('issue_edit', { number: 5 }, run);
+    expect(none.isError).toBe(true);
+  });
 });

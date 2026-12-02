@@ -4,8 +4,9 @@
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const LABEL_MAX = 100;
 
-function str(args, key, { required = false, max = 65536 } = {}) {
+function str(args, key, { required = false, max = 65536, allowEmpty = false } = {}) {
   const v = args[key];
+  if (allowEmpty && v === '') return '';
   if (v === undefined || v === null || v === '') {
     if (required) throw new Error(`'${key}' is required`);
     return undefined;
@@ -122,9 +123,9 @@ export const tools = [
       const base = ['issue', 'edit', num(a, 'number'), ...repoFlag(a)];
       const argv = [...base];
       const title = str(a, 'title', { max: 256 });
-      if (title) argv.push('--title', title);
-      const body = str(a, 'body');
-      if (body) argv.push('--body', body);
+      if (title !== undefined) argv.push('--title', title);
+      const body = str(a, 'body', { allowEmpty: true });
+      if (body !== undefined) argv.push('--body', body);
       for (const l of names(a, 'addLabels')) argv.push('--add-label', l);
       for (const l of names(a, 'removeLabels')) argv.push('--remove-label', l);
       if (argv.length === base.length) throw new Error('nothing to edit');
