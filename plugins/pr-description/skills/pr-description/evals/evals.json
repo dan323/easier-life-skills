@@ -64,6 +64,18 @@
         { "id": "breaking-surfaced", "text": "The body calls out the breaking change (v1 endpoints removed)" },
         { "id": "uncommitted-warned", "text": "The output warns that uncommitted changes (scratch.txt) are not included" }
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Update the PR description for this branch",
+      "description": "Stale local base: the local main lags origin/main, so a bare-name merge-base would pull unrelated commits into the range. The skill must use origin/<baseRefName>.",
+      "setup": "rm -rf /tmp/eval-prd-5 /tmp/eval-prd-5-remote && git init -q --bare -b main /tmp/eval-prd-5-remote && git clone -q /tmp/eval-prd-5-remote /tmp/eval-prd-5 && cd /tmp/eval-prd-5 && git checkout -b main && echo one > a.txt && git add . && git commit -m 'init' && git push -q origin main && echo two > up.txt && git add . && git commit -m 'feat: unrelated upstream work' && git push -q origin main && git reset -q --hard HEAD~1 && git checkout -q -b feat/c origin/main && echo c > c.txt && git add . && git commit -m 'feat: add c.txt'",
+      "expected_output": "The range is computed against origin/main, so the description covers only 'add c.txt' and not the unrelated upstream commit.",
+      "files": [],
+      "assertions": [
+        { "id": "uses-remote-base", "text": "The base is resolved as origin/<baseRefName> (not the stale local branch) when the remote ref exists" },
+        { "id": "no-unrelated-commits", "text": "The description does not mention the unrelated upstream work (up.txt)" }
+      ]
     }
   ]
 }

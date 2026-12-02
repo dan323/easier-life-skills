@@ -27,7 +27,9 @@ Re-running is safe: it only reads git state, so the same branch state yields the
 3. Base branch, first match wins:
    - a base the user named;
    - if `gh` is available and authenticated and the branch has a PR:
-     `gh pr view --json baseRefName,number,title,body` (an existing PR means you are *updating* its text);
+     `gh pr view --json baseRefName,number,title,body` (an existing PR means you are *updating* its text).
+     `baseRefName` is a bare branch name: use `origin/<baseRefName>` when that remote ref exists
+     (`git rev-parse --verify --quiet origin/<baseRefName>`), and the local branch only otherwise, because a stale local branch pulls unrelated commits into the range;
    - `git symbolic-ref --short refs/remotes/origin/HEAD`;
    - `origin/main`, `origin/master`, `main`, `master` — the first that exists.
 4. Merge base: `git merge-base <base> HEAD`. Range = `<merge-base>..HEAD`.
