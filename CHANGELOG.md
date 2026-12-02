@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-02
+
 ### Added
 - **`explain-codebase` plugin v1.0.0** - read-only skill that produces an onboarding guide for an unfamiliar
   repository: purpose, tech stack, entry points, repository map, traced key flows (`file:line`), build/run/test
