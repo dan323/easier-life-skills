@@ -4,6 +4,8 @@
 
 ## [1.33.0] - 2026-12-02
 
+Installer (`@dan323/easier-life-skills`) bumped to 1.10.0, publishing the installer fixes listed below.
+
 ### Added
 - **`explain-codebase` plugin v1.0.0** - read-only skill that produces an onboarding guide for an unfamiliar
   repository: purpose, tech stack, entry points, repository map, traced key flows (`file:line`), build/run/test
