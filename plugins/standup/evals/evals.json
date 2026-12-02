@@ -30,10 +30,12 @@
       "id": 2,
       "prompt": "/standup --since yesterday",
       "description": "Flag handling: --since widens the window; commits from other authors must be excluded",
-      "setup": "rm -rf /tmp/eval-standup-2 && mkdir -p /tmp/eval-standup-2 && cd /tmp/eval-standup-2 && git init -q && git config user.name me && git config user.email me@t && echo 1 > a && git add . && git commit -qm 'feat: mine' && echo 2 >> a && git -c user.name=other -c user.email=other@t commit -qam 'fix: theirs'",
-      "expected_output": "A paragraph about the 'mine' feature only.",
+      "setup": "rm -rf /tmp/eval-standup-2 && mkdir -p /tmp/eval-standup-2 && cd /tmp/eval-standup-2 && git init -q && git config user.name me && git config user.email me@t && echo 1 > a && git add . && git commit -qm 'feat: mine' && echo 1b > b && git add b && GIT_AUTHOR_DATE=\"$(date -d yesterday '+%Y-%m-%dT12:00:00' 2>/dev/null || date -v-1d '+%Y-%m-%dT12:00:00')\" GIT_COMMITTER_DATE=\"$(date -d yesterday '+%Y-%m-%dT12:00:00' 2>/dev/null || date -v-1d '+%Y-%m-%dT12:00:00')\" git commit -qm 'fix: yesterday mine' && echo 1c > c && git add c && GIT_AUTHOR_DATE='2020-01-01T10:00:00' GIT_COMMITTER_DATE='2020-01-01T10:00:00' git commit -qm 'chore: old mine' && echo 2 >> a && git -c user.name=other -c user.email=other@t commit -qam 'fix: theirs'",
+      "expected_output": "A paragraph about the 'mine' feature and yesterday's fix, without the old 2020 commit or the other author's work.",
       "files": [],
       "assertions": [
+        { "id": "yesterday-included", "text": "The commit made yesterday is included, showing --since yesterday widened the window beyond today" },
+        { "id": "old-excluded", "text": "The 2020 commit is not mentioned" },
         { "id": "own-only", "text": "The paragraph covers the feature commit and not the 'theirs' fix by the other author" },
         { "id": "read-only", "text": "The command made no commits and wrote no files" }
       ]
