@@ -134,6 +134,36 @@
           "text": "log.Println and log.Printf in StartWorker are flagged as inconsistent with the zap logger used elsewhere"
         }
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Review the logging in this project",
+      "description": "Java class with four traps: a warning without an exception in scope, a warning guarded by a setting, a routine parse fallback, and an LDAP failure silently turned into false. Only the last one and a dropped exception are real problems.",
+      "setup": "mkdir -p /tmp/eval-logging-5/src/main/java/com/acme && cd /tmp/eval-logging-5 && git init && cat > src/main/java/com/acme/Directory.java << 'EOF'\npackage com.acme;\n\nimport javax.naming.NamingException;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\npublic class Directory {\n    private static final Logger LOGGER = LoggerFactory.getLogger(Directory.class);\n    private final Client client;\n    private final Store store;\n\n    public Directory(Client client, Store store) {\n        this.client = client;\n        this.store = store;\n        if (client.groups().isEmpty()) {\n            LOGGER.warn(\"No groups configured, everyone can sign in\");\n        }\n        if (System.getenv(\"METRICS_SOCKET\") != null) {\n            try {\n                System.loadLibrary(\"metrics\");\n            } catch (UnsatisfiedLinkError e) {\n                LOGGER.warn(\"Metrics library not available\", e);\n            }\n        }\n    }\n\n    public boolean isAdmin(String user) {\n        try {\n            return client.search(user).hasMore();\n        } catch (NamingException e) {\n            return false;\n        }\n    }\n\n    public Object parse(String value) {\n        try {\n            return Integer.parseInt(value);\n        } catch (NumberFormatException e) {\n            return value;\n        }\n    }\n\n    public void save(Record item) {\n        try {\n            store.add(item);\n        } catch (StoreException ex) {\n            LOGGER.warn(\"Failed to store item {}\", item.id());\n        }\n    }\n}\nEOF",
+      "expected_output": "Reports the silent NamingException in isAdmin() and the exception missing from the log call in save(), using the variable name ex. Does not suggest adding an exception to the 'No groups configured' warning, does not call the metrics warning routine, and does not flag parse().",
+      "files": [],
+      "assertions": [
+        {
+          "id": "silent-ldap-flagged",
+          "text": "The catch block in isAdmin() that turns a NamingException into false is reported"
+        },
+        {
+          "id": "dropped-exception-flagged",
+          "text": "The log call in save() is reported for leaving out the exception, and the suggestion passes the variable ex"
+        },
+        {
+          "id": "no-invented-exception",
+          "text": "The report does not suggest passing an exception to the 'No groups configured' warning"
+        },
+        {
+          "id": "guarded-warning-kept",
+          "text": "The 'Metrics library not available' warning is not reported as having too high a level"
+        },
+        {
+          "id": "routine-fallback-not-flagged",
+          "text": "The NumberFormatException fallback in parse() is not reported as a missing log"
+        }
+      ]
     }
   ]
 }

@@ -8,8 +8,15 @@ brings the installer changes listed under 1.33.0.
 ### Changed
 - **Installer publishing** - `installer.yml` publishes with npm trusted publishing instead of the `NPM_TOKEN` secret,
   which npm has rejected as invalid or expired since November (ADR 0017).
+- **`code-audit` plugin v1.1.0** - `find-dead-code` and `improve-logging` start from a new read-only script,
+  `scripts/java_facts.py`, that lists the candidates in a Java project, and check each one in the code before reporting
+  it. Both now run on Sonnet instead of Haiku: more accurate, but a run costs more (ADR 0018).
 
 ### Fixed
+- **`find-dead-code`** - no longer reports classes that a configuration file registers, one by one or by package; finds
+  unused imports, public methods and types in Java projects.
+- **`improve-logging`** - no longer suggests logging an exception where none is in scope, and takes the conditions
+  around a log call into account.
 - **`find-skills` plugin v1.0.1** - the report now gives install commands as `<plugin>@<marketplace>`, with the
   marketplace's own `name`; the previous `<marketplace>/<skill>` form is rejected by Claude Code.
 - **Docs** - corrected install commands in `README.md`, `docs/getting-started.md` and `docs/contributing.md`, and

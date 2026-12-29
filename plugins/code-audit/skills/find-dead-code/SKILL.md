@@ -2,9 +2,9 @@
 name: find-dead-code
 description: Find unused code — functions, classes, variables, imports, constants, types, and more. Use when the user asks to "find dead code", "find unused code", "clean up unused imports", "find unreachable code", or "find what can be deleted". Accounts for dependency injection frameworks (Spring, CDI, NestJS, Angular, etc.) to avoid false positives.
 tools: Bash, PowerShell, Read, Glob, Grep, TaskCreate, TaskUpdate
-model: haiku
+model: sonnet
 metadata:
-   version: 1.0
+   version: 1.1
 ---
 
 # Find Dead Code
@@ -21,18 +21,26 @@ Before doing any work, call `TaskCreate` for each phase below. Call `TaskUpdate`
 - Identify safe symbols
 - Analyze code (language-specific)
 - Detect reflection patterns
-- Rank findings by confidence
+- Rank and verify findings
 - Write report
 
 ## Phase 1: Detect Languages and Tooling
+
+If the project contains Java, run this first. It takes seconds and lists the candidates for the whole repository; Phase 3 explains the lists:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/java_facts.py" unused .
+```
+
+Run this command exactly as written and on its own, not chained with `&&`, `;`, pipes or redirections: a permission rule can then allow it by itself. If one command is refused, that says nothing about the others, so do not conclude that Bash is unavailable until this command itself has been refused.
 
 ```bash
 # Identify languages present
 find . -maxdepth 4 -not -path "*/.git/*" -not -path "*/node_modules/*" \
   -not -path "*/vendor/*" -not -path "*/.venv/*" \
-  -name "*.java" -o -name "*.kt" -o -name "*.py" -o -name "*.js" \
+  \( -name "*.java" -o -name "*.kt" -o -name "*.py" -o -name "*.js" \
   -o -name "*.ts" -o -name "*.tsx" -o -name "*.jsx" -o -name "*.go" \
-  -o -name "*.rs" -o -name "*.cs" -o -name "*.rb" -o -name "*.php" \
+  -o -name "*.rs" -o -name "*.cs" -o -name "*.rb" -o -name "*.php" \) \
   | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -10
 
 # Check for installed static analysis tools
@@ -123,6 +131,19 @@ Any class registered in Startup.cs / Program.cs via AddSingleton / AddScoped / A
 # ActiveJob: perform method
 ```
 
+### Registered by configuration, not by an annotation
+
+A class can be alive although no annotation and no code names it: a setting, an XML or YAML file, `META-INF/services`, or a string such as a component-scan package can register it, one by one or by its **whole package** (`mybatis.type-handlers-package=com.acme.handlers` registers every handler in `com.acme.handlers`). Documentation can also tell users to load it by name.
+
+So before reporting any class, search all files, not only source files, for three things: its simple name, its fully qualified name, and its package name:
+
+```bash
+grep -rnF -e "DateHandler" -e "com.acme.handlers" . --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=target --exclude-dir=build \
+  | grep -vE "^[^:]+\.java:[0-9]+:(package|import) " | head
+```
+
+If a configuration file or string registers it, do not report it. If only documentation names it, report it as Low and say where it is documented. Never write "nothing registers it" without having run this search.
+
 If any DI framework is detected, add a section to the final report that lists the framework(s) found and the patterns used to exclude injection-managed code.
 
 ## Phase 3: Language-Specific Analysis
@@ -198,6 +219,24 @@ Key false-positive sources to exclude:
 ---
 
 ### Java / Kotlin
+
+**Start here for Java.** The bundled script lists the candidates of the whole repository in a few seconds: unused imports, private members, methods and types without a reference, after leaving out annotated code, overrides, code used only by tests, and types registered by configuration. It only reads files. You ran it in Phase 1.
+
+Work through **every** list it prints; do not sample. If a list is cut off, run it again with a higher `--limit`. What each list means:
+
+| List | Tier |
+|---|---|
+| Imports not used in the file | High |
+| Imports used only in comments or Javadoc | Not dead: removing one breaks a Javadoc link. Give the count in one line |
+| Private members never referenced in their file | High |
+| Methods whose name nothing in the repository uses | Medium in an application; Low in a library, or when the type implements or extends something from outside the repository |
+| Methods without a caller, but a string or file contains the word | Open the place it names. Drop the method if that is a real use; otherwise treat it like the list above |
+| Types nothing refers to | Medium. If marked `word appears in`, open that place first: a configuration file that names the class keeps it alive. Low if marked `documented in` |
+| NOT DEAD | Never report. You may say what registers them |
+
+Methods of an interface with an annotation such as `@Mapper` or `@FeignClient` are implemented by generated code, which is not in the repository and may call them itself (MapStruct uses one mapping method inside another when the types match). Report an uncalled one as Low and say that. The script matches names, not types: a method can be unused and missing from the list because another method has the same name. Say so in the report.
+
+If `python3` is missing, or the script fails or is refused, say so and use the tools and searches below.
 
 **Preferred tool (if available):**
 
@@ -378,9 +417,19 @@ Assign each finding a confidence tier before reporting.
 
 Never report Low-confidence findings without an explicit warning that they may be false positives.
 
+## Phase 4c: Verify Before Reporting
+
+A wrong finding costs more than a missing one: someone may delete live code. For each candidate that will be in the report, or for the 20 most important if there are more:
+
+1. Open the file at the reported line. Check that the symbol is there and is what you say it is.
+2. Search the whole repository for the name once more, in all file types: `grep -rnw "<name>" . --exclude-dir=.git | head`. For a class, also search for its package (see Phase 2).
+3. If anything other than its own declaration appears, open that place and decide. Drop the finding if it is a real use.
+
+If you verified only some of them, say which. Never claim that something was checked when it was not.
+
 ## Phase 5: Output Report
 
-
+Report every verified finding. If there are more than about 40, list High and Medium in full and group the rest by file with counts.
 
 Group findings by file. For each finding include: file path, line number, symbol type, symbol name, confidence tier, and a one-line reason.
 
@@ -449,6 +498,7 @@ Files scanned: 87
 ### Recommended next steps
 
 Always close the report with:
+- What was not checked, in one or two lines: other languages, public methods that share a name, callers outside this repository.
 - Which dedicated tools (vulture, tsc, deadcode, PMD, etc.) would give more accurate results if not already run.
 - A reminder that High-confidence findings are safe to act on; Medium and Low should be reviewed manually.
 - A note that the report is a snapshot — dead code can be introduced by future changes, so running this periodically (e.g. as a CI step) is recommended.
