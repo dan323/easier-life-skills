@@ -118,7 +118,7 @@ Good assertions are:
 
 ### 4. Install and test manually
 
-In Claude Code: `/plugin marketplace add ./` (from the repo root), then `/plugin install easier-life-skills/<your-skill-name>`.
+In Claude Code: `/plugin marketplace add ./` (from the repo root), then `/plugin install <your-plugin-name>@easier-life-skills`.
 
 Open a Claude Code session in a suitable test directory and run your trigger phrase. Iterate on the `SKILL.md` until the output matches your expectations, then run the evals with the `skill-creator` skill for a more rigorous check.
 

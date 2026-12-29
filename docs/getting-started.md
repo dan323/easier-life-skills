@@ -19,8 +19,8 @@
 Then install individual plugins:
 
 ```
-/plugin install easier-life-skills/docs
-/plugin install easier-life-skills/brainstorm
+/plugin install docs@easier-life-skills
+/plugin install brainstorm@easier-life-skills
 ```
 
 ## First Use

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- **`find-skills` plugin v1.0.1** - the report now gives install commands as `<plugin>@<marketplace>`, with the
+  marketplace's own `name`; the previous `<marketplace>/<skill>` form is rejected by Claude Code.
+- **Docs** - corrected install commands in `README.md`, `docs/getting-started.md` and `docs/contributing.md`, and
+  broken characters in the README's plugin table.
+
 ## [1.33.0] - 2026-12-02
 
 Installer (`@dan323/easier-life-skills`) bumped to 1.10.0, publishing the installer fixes listed below.
