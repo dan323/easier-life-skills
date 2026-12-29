@@ -23,6 +23,26 @@ The marketplace browser at the bottom of this README also surfaces plugins from 
 
 Or copy the right command directly from the [marketplace browser](#marketplace-browser): every source tag has a `+` button that copies its `/plugin marketplace add …` line, and every plugin detail panel shows both the `marketplace add` and `plugin install` commands you need.
 
+## Start here
+
+Not sure which one to try? These two are good first picks. Everything else is listed under [Plugins](#plugins).
+
+**[`code-audit`](plugins/code-audit/.claude-plugin/plugin.json)**: find breaking REST API changes, weak logging and dead code before your users do. The three skills report what they find and do not change your files.
+
+```
+/plugin install code-audit@easier-life-skills
+```
+
+Then ask: *"Find breaking API changes since the last release"*, *"Review our logging"* or *"Find dead code"*.
+
+**[`auto-board-task`](plugins/auto-board-task/skills/auto-board-task/SKILL.md)**: take the top card of a GitHub Project from Todo to a reviewed pull request. It needs two other plugins:
+
+```
+/plugin install workflow@easier-life-skills
+/plugin install task-agent@easier-life-skills
+/plugin install auto-board-task@easier-life-skills
+```
+
 ## Plugins
 
 ### Skills
