@@ -42,6 +42,17 @@ describe('buildInstallScript — unit', () => {
     expect(lines[2]).toBe('/plugin install docs@easier-life-skills');
   });
 
+  it('corrects a stored command that has the repo name instead of the marketplace name', () => {
+    const item = makeItem({
+      installCommand: '/plugin install document-skills@skills',
+      repo:           'anthropics/skills',
+    });
+    const script = buildInstallScript([item], {
+      'anthropics/skills': { isMarketplace: true, marketplaceName: 'anthropic-agent-skills' },
+    });
+    expect(script).toBe('/plugin marketplace add anthropics/skills\n\n/plugin install document-skills@anthropic-agent-skills');
+  });
+
   it('does NOT emit marketplace-add for plugin-only repos', () => {
     const item = makeItem({
       name:           'post-slack',

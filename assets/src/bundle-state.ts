@@ -129,15 +129,22 @@ export function findContainingBundle(
  */
 export function buildInstallScript(
   items:   BundleItem[],
-  sources: Record<string, { isMarketplace: boolean }> = {},
+  sources: Record<string, { isMarketplace: boolean; marketplaceName?: string }> = {},
 ): string {
   if (items.length === 0) return '';
 
-  // Resolve isMarketplace against live sources data
-  const resolved = items.map(item => ({
-    ...item,
-    isMarketplace: sources[item.repo]?.isMarketplace !== false,
-  }));
+  // Resolve against live sources data. Shared links store the install command, and links made
+  // before marketplaceName existed carry the repo name after the @, so correct it here.
+  const resolved = items.map(item => {
+    const source = sources[item.repo];
+    return {
+      ...item,
+      isMarketplace:  source?.isMarketplace !== false,
+      installCommand: source?.marketplaceName
+        ? item.installCommand.replace(/@[^@]*$/, `@${source.marketplaceName}`)
+        : item.installCommand,
+    };
+  });
 
   const marketplace  = resolved.filter(i => i.isMarketplace);
   const pluginOnly   = resolved.filter(i => !i.isMarketplace);

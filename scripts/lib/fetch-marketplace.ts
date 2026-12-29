@@ -191,6 +191,8 @@ interface PluginEntry {
   commands?: CommandsDecl;
   hooks?: string[] | string | Record<string, unknown> | null;
   homepage?: string | null;
+  /** Set by fetchMarketplaceSkills, never read from the catalog entry itself. */
+  marketplaceName?: string;
 }
 
 interface McpConfig {
@@ -314,7 +316,7 @@ async function parseSkill(
     readOnly,
     skillPath,
     rawSkillUrl:    `${remoteBase}/${skillPath}`,
-    installCommand: `/plugin install ${pluginEntry.name}@${repo}`,
+    installCommand: installCommandFor(pluginEntry, repo),
     source:         { owner, repo, repoUrl: `https://github.com/${owner}/${repo}` },
     scanResult,
     ...previewFields(preview),
@@ -378,7 +380,7 @@ async function parseAgent(
     background:     frontmatter.background === true || frontmatter.background === 'true',
     agentPath:      fullAgentPath,
     rawAgentUrl:    `${remoteBase}/${fullAgentPath}`,
-    installCommand: `/plugin install ${pluginEntry.name}@${repo}`,
+    installCommand: installCommandFor(pluginEntry, repo),
     source:         { owner, repo, repoUrl: `https://github.com/${owner}/${repo}` },
     scanResult,
     ...previewFields(preview),
@@ -399,7 +401,7 @@ function parseMcpServer(
     command:        mcpEntry.command ?? '',
     args:           mcpEntry.args ?? [],
     env:            mcpEntry.env ?? {},
-    installCommand: `/plugin install ${pluginEntry.name}@${repo}`,
+    installCommand: installCommandFor(pluginEntry, repo),
     source:         { owner, repo, repoUrl: `https://github.com/${owner}/${repo}` },
   };
 }
@@ -546,7 +548,7 @@ async function parseCommand(
     readOnly:       cmdTools.length > 0 && !cmdTools.some(isWriteTool),
     commandPath:    fullCmdPath,
     rawCommandUrl:  `${remoteBase}/${fullCmdPath}`,
-    installCommand: `/plugin install ${pluginEntry.name}@${repo}`,
+    installCommand: installCommandFor(pluginEntry, repo),
     source:         { owner, repo, repoUrl: `https://github.com/${owner}/${repo}` },
     ...previewFields(preview),
   };
@@ -633,7 +635,7 @@ async function parseHook(
     events,
     hookPath:       fullHookPath,
     rawHookUrl:     `${remoteBase}/${fullHookPath}`,
-    installCommand: `/plugin install ${pluginEntry.name}@${repo}`,
+    installCommand: installCommandFor(pluginEntry, repo),
     source:         { owner, repo, repoUrl: `https://github.com/${owner}/${repo}` },
   };
 }
@@ -735,7 +737,7 @@ async function discoverHooks(
       events,
       hookPath:       fullHookPath,
       rawHookUrl:     `${remoteBase}/${fullHookPath}`,
-      installCommand: `/plugin install ${pluginEntry.name}@${repo}`,
+      installCommand: installCommandFor(pluginEntry, repo),
       source:         { owner, repo, repoUrl: `https://github.com/${owner}/${repo}` },
     };
   }
@@ -752,7 +754,7 @@ async function discoverHooks(
       events,
       hookPath,
       rawHookUrl:     `${remoteBase}/${hookPath}`,
-      installCommand: `/plugin install ${pluginEntry.name}@${repo}`,
+      installCommand: installCommandFor(pluginEntry, repo),
       source:         { owner, repo, repoUrl: `https://github.com/${owner}/${repo}` },
     };
   }
@@ -796,6 +798,7 @@ async function discoverHooks(
 }
 
 interface MarketplaceJson {
+  name?: unknown;
   plugins?: PluginEntry[];
   bundles?: Bundle[];
 }
@@ -807,6 +810,19 @@ export function hookNameFromCommand(cmd: string): string {
   const candidate = (tokens[tokens.length - 1] ?? '').replace(/^["']+|["']+$/g, '');
   const file = candidate.split('/').pop() ?? '';
   return file.replace(/\.(py|sh|js|ts|mjs|cjs)$/i, '').replace(/_/g, '-').trim();
+}
+
+/**
+ * The name Claude Code registers a marketplace under: the top-level `name` in its marketplace.json,
+ * which is often not the repo name (`anthropics/skills` is `anthropic-agent-skills`). It is untrusted
+ * and ends up in copy-paste commands, so anything but a plain identifier falls back to the repo name.
+ */
+export function marketplaceNameOf(name: unknown, repo: string): string {
+  return typeof name === 'string' && /^[A-Za-z0-9_][\w.-]*$/.test(name) && !name.includes('..') ? name : repo;
+}
+
+function installCommandFor(pluginEntry: PluginEntry, repo: string): string {
+  return `/plugin install ${pluginEntry.name}@${pluginEntry.marketplaceName ?? repo}`;
 }
 
 export async function fetchMarketplaceSkills(
@@ -870,7 +886,10 @@ export async function fetchMarketplaceSkills(
   const hooks:      Hook[] = [];
   const plugins:    Plugin[]    = [];
 
-  for (const pluginEntry of marketplaceJson.plugins ?? []) {
+  const marketplaceName = marketplaceNameOf(marketplaceJson.name, repo);
+
+  for (const catalogEntry of marketplaceJson.plugins ?? []) {
+    const pluginEntry: PluginEntry = { ...catalogEntry, marketplaceName };
     const { pluginRoot, remoteBase, external } = resolveSource(
       pluginEntry.source, pluginEntry, owner, repo, branch
     );
@@ -915,7 +934,7 @@ export async function fetchMarketplaceSkills(
       mcpServers:     foundMcpServers.map(m => m.name),
       commands:       foundCommands.map(c => c.name),
       hooks:          foundHooks.map(h => h.name),
-      installCommand: `/plugin install ${pluginEntry.name}@${repo}`,
+      installCommand: installCommandFor(pluginEntry, repo),
       source:         { owner, repo, repoUrl: `https://github.com/${owner}/${repo}` },
     });
   }
@@ -928,5 +947,5 @@ export async function fetchMarketplaceSkills(
   }));
 
   console.log(`  ✓ ${plugins.length} plugins, ${skills.length} skills, ${agents.length} agents, ${mcpServers.length} MCP servers, ${commands.length} commands, ${hooks.length} hooks from ${owner}/${repo}`);
-  return { plugins, skills, agents, mcpServers, commands, hooks, bundles, isMarketplace };
+  return { plugins, skills, agents, mcpServers, commands, hooks, bundles, isMarketplace, ...(isMarketplace ? { marketplaceName } : {}) };
 }

@@ -43,6 +43,15 @@ export function isMarketplaceSource(item: { source: SkillSource }, sources: Sour
   return sources[key]?.isMarketplace !== false;
 }
 
+// Claude Code registers a marketplace under the `name` in its marketplace.json, which is often
+// not the repo name. Older index snapshots don't carry it, so fall back to the repo name.
+export function marketplaceNameFor(item: { source: SkillSource }, sources: Sources): string {
+  const { owner, repo } = item.source;
+  const name = sources[`${owner}/${repo}`]?.marketplaceName ?? repo;
+  if (!isSafeIdentifier(name)) throw new Error(`Refusing to install: unsafe marketplace name ${JSON.stringify(name)} in the index.`);
+  return name;
+}
+
 type AnyInstallable = Skill | Agent | Hook | Command | McpServer | Plugin;
 
 export function toInstallable(item: AnyInstallable): Installable {
@@ -52,7 +61,7 @@ export function toInstallable(item: AnyInstallable): Installable {
 
 export function describeTarget(item: AnyInstallable, sources: Sources): string {
   const inst = toInstallable(item);
-  if (isMarketplaceSource(inst, sources)) return `${inst.pluginName}@${inst.source.repo}`;
+  if (isMarketplaceSource(inst, sources)) return `${inst.pluginName}@${marketplaceNameFor(inst, sources)}`;
   return `${inst.pluginName}@${inst.pluginName} (shim → ${inst.source.repoUrl})`;
 }
 
@@ -310,7 +319,7 @@ export function computeKnownMarketplaces(
   for (const [k, v] of Object.entries(sources)) {
     if (v?.isMarketplace !== false) {
       const tail = k.split('/').pop();
-      if (tail) known.add(tail);
+      if (tail) known.add(v?.marketplaceName ?? tail);
     }
   }
   for (const item of items) {

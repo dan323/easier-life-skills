@@ -170,7 +170,7 @@ export interface Bundle {
 export interface SkillsIndexMeta {
   generated:      string;
   marketplaces:   string[];
-  sources?:       Record<string, { isMarketplace: boolean }>;
+  sources?:       Record<string, { isMarketplace: boolean; marketplaceName?: string }>;
   pluginCount:    number;
   skillCount:     number;
   agentCount:     number;
