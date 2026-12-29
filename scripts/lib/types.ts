@@ -215,4 +215,6 @@ export interface MarketplaceResult {
    * — those skills need to be cloned into `~/.claude/skills/<name>/` directly.
    */
   isMarketplace: boolean;
+  /** Name the marketplace registers under (`name` in marketplace.json); absent for plugin-only repos. */
+  marketplaceName?: string;
 }

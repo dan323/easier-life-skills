@@ -58,6 +58,8 @@ export interface Installable {
 
 export interface SourceMeta {
   isMarketplace?: boolean;
+  // `name` in the repo's marketplace.json; missing in older index snapshots.
+  marketplaceName?: string;
 }
 
 export type Sources = Record<string, SourceMeta | undefined>;

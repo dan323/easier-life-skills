@@ -1,6 +1,6 @@
 import * as claude from './claude.js';
 import { writeShim } from './shim.js';
-import { assertSafeInstallable, isMarketplaceSource, toInstallable } from './logic.js';
+import { assertSafeInstallable, isMarketplaceSource, marketplaceNameFor, toInstallable } from './logic.js';
 import type { Agent, Command, Hook, Installable, McpServer, Plugin, Skill, Sources } from './types.js';
 
 interface InstallOptions {
@@ -10,7 +10,7 @@ interface InstallOptions {
 // Single install pipeline that works for any installable (skill, plugin, or a
 // bare {pluginName, source} pair). Marketplace sources go through
 // `claude plugin marketplace add <owner>/<repo>` + `claude plugin install
-// <pluginName>@<repo>`; plugin-only sources get a per-plugin shim marketplace.
+// <pluginName>@<marketplace name>`; plugin-only sources get a per-plugin shim marketplace.
 // Marketplace registrations and plugin installs are deduped per run.
 export async function installItemsRespectingSource(
   items: Array<Skill | Agent | Hook | Command | McpServer | Plugin | Installable>,
@@ -22,6 +22,7 @@ export async function installItemsRespectingSource(
     : toInstallable(raw));
   // Validate everything up front so nothing is registered or written when any entry is unsafe.
   installables.forEach(assertSafeInstallable);
+  installables.forEach((inst) => { if (isMarketplaceSource(inst, sources)) marketplaceNameFor(inst, sources); });
 
   if (!(await claude.claudeAvailable())) {
     throw new Error('`claude` is not on $PATH. Install Claude Code from https://claude.ai/code, then re-run.');
@@ -35,13 +36,14 @@ export async function installItemsRespectingSource(
 
     if (isMarketplaceSource(inst, sources)) {
       const repoSlug = `${inst.source.owner}/${inst.source.repo}`;
-      if (!registered.has(inst.source.repo)) {
+      const marketplaceName = marketplaceNameFor(inst, sources);
+      if (!registered.has(marketplaceName)) {
         await claude.addMarketplace(repoSlug, dryRun);
-        registered.add(inst.source.repo);
+        registered.add(marketplaceName);
       }
-      const target = `${inst.pluginName}@${inst.source.repo}`;
+      const target = `${inst.pluginName}@${marketplaceName}`;
       if (!installedThisRun.has(target)) {
-        await claude.installPlugin(inst.pluginName, inst.source.repo, dryRun);
+        await claude.installPlugin(inst.pluginName, marketplaceName, dryRun);
         installedThisRun.add(target);
       }
     } else {

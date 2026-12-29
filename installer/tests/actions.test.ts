@@ -134,6 +134,39 @@ describe('installItemsRespectingSource — plugin input', () => {
   });
 });
 
+// ── marketplace name differs from the repo name ───────────────────────────────
+
+describe('installItemsRespectingSource — marketplace names', () => {
+  const from = (owner: string, pluginName: string) => ({
+    pluginName, source: { owner, repo: 'claude-skills', repoUrl: `https://github.com/${owner}/claude-skills` },
+  });
+  const named = {
+    'a/claude-skills': { isMarketplace: true, marketplaceName: 'market-a' },
+    'b/claude-skills': { isMarketplace: true, marketplaceName: 'market-b' },
+  };
+
+  it('installs from the marketplace name, and registers two repos that share a repo name', async () => {
+    await installItemsRespectingSource([from('a', 'one'), from('b', 'two')], named, { dryRun: true });
+    expect(claude.addMarketplace).toHaveBeenCalledWith('a/claude-skills', true);
+    expect(claude.addMarketplace).toHaveBeenCalledWith('b/claude-skills', true);
+    expect(claude.installPlugin).toHaveBeenCalledWith('one', 'market-a', true);
+    expect(claude.installPlugin).toHaveBeenCalledWith('two', 'market-b', true);
+  });
+
+  it('does not register a marketplace that is already registered under its own name', async () => {
+    vi.mocked(claude.getRegisteredMarketplaces).mockResolvedValue(new Set(['market-a']));
+    await installItemsRespectingSource([from('a', 'one')], named, { dryRun: true });
+    expect(claude.addMarketplace).not.toHaveBeenCalled();
+  });
+
+  it('aborts before doing anything when a marketplace name is unsafe', async () => {
+    const bad = { ...named, 'b/claude-skills': { isMarketplace: true, marketplaceName: '../evil' } };
+    await expect(installItemsRespectingSource([from('a', 'one'), from('b', 'two')], bad)).rejects.toThrow(/unsafe marketplace name/);
+    expect(claude.addMarketplace).not.toHaveBeenCalled();
+    expect(claude.installPlugin).not.toHaveBeenCalled();
+  });
+});
+
 // ── unsafe identifiers ────────────────────────────────────────────────────────
 
 describe('installItemsRespectingSource — unsafe identifiers', () => {

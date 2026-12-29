@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 import { join } from 'path';
 import {
   filterSkills, filterPlugins, resolveBundle,
-  isMarketplaceSource, describeTarget,
+  isMarketplaceSource, describeTarget, marketplaceNameFor,
   computeKnownMarketplaces, filterForUpdate,
   marketplacesForSkills, marketplacesForItems, toInstallable,
   searchAll, resolveInstallTarget,
@@ -154,6 +154,33 @@ describe('computeKnownMarketplaces', () => {
   it('always includes the primary marketplace name', () => {
     const known = computeKnownMarketplaces([], {}, 'my-primary');
     expect(known.has('my-primary')).toBe(true);
+  });
+});
+
+// ── marketplace name differs from the repo name ──────────────────────────────
+
+describe('marketplaceNameFor', () => {
+  const item = { name: 'document-skills', description: '', source: { owner: 'anthropics', repo: 'skills', repoUrl: 'https://github.com/anthropics/skills' } };
+  const named = { 'anthropics/skills': { isMarketplace: true, marketplaceName: 'anthropic-agent-skills' } };
+
+  it('uses the name from the index', () => {
+    expect(marketplaceNameFor(item, named)).toBe('anthropic-agent-skills');
+    expect(describeTarget(item, named)).toBe('document-skills@anthropic-agent-skills');
+  });
+
+  it('falls back to the repo name for older index snapshots', () => {
+    expect(marketplaceNameFor(item, { 'anthropics/skills': { isMarketplace: true } })).toBe('skills');
+    expect(marketplaceNameFor(item, {})).toBe('skills');
+  });
+
+  it('rejects a name that is not a plain identifier', () => {
+    expect(() => marketplaceNameFor(item, { 'anthropics/skills': { marketplaceName: '--evil' } })).toThrow(/unsafe marketplace name/);
+  });
+
+  it('is what --update and --uninstall match installed plugins against', () => {
+    const known = computeKnownMarketplaces([item], named, 'easier-life-skills');
+    expect(known.has('anthropic-agent-skills')).toBe(true);
+    expect(known.has('skills')).toBe(false);
   });
 });
 

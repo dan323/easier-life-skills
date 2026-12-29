@@ -88,19 +88,19 @@ const allAgents:     Agent[]     = [];
 const allMcpServers: McpServer[] = [];
 const allCommands:   Command[]   = [];
 const allHooks:      Hook[]    = [];
-const sourceInfo:    Record<string, { isMarketplace: boolean }> = {};
+const sourceInfo:    Record<string, { isMarketplace: boolean; marketplaceName?: string }> = {};
 
 for (const { owner, repo, branch } of marketplaces) {
   // Pass local root only for the local repo; external marketplaces must not touch local fs
   const localRoot = (owner === LOCAL_OWNER && repo === LOCAL_REPO) ? ROOT : null;
-  const { plugins, skills, agents, mcpServers, commands, hooks, isMarketplace } = await fetchMarketplaceSkills(owner, repo, localRoot, branch);
+  const { plugins, skills, agents, mcpServers, commands, hooks, isMarketplace, marketplaceName } = await fetchMarketplaceSkills(owner, repo, localRoot, branch);
   allPlugins.push(...plugins);
   allSkills.push(...skills);
   allAgents.push(...agents);
   allMcpServers.push(...mcpServers);
   allCommands.push(...commands);
   allHooks.push(...hooks);
-  sourceInfo[`${owner}/${repo}`] = { isMarketplace };
+  sourceInfo[`${owner}/${repo}`] = { isMarketplace, marketplaceName };
 }
 
 // Apply external overrides for categories

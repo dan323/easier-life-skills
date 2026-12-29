@@ -7,6 +7,12 @@
   marketplace's own `name`; the previous `<marketplace>/<skill>` form is rejected by Claude Code.
 - **Docs** - corrected install commands in `README.md`, `docs/getting-started.md` and `docs/contributing.md`, and
   broken characters in the README's plugin table.
+- **Install commands for other marketplaces** - the website, the catalog and the npx installer put the repo name after
+  the `@`, but Claude Code expects the `name` in the marketplace's `marketplace.json`, so installs failed for every
+  marketplace where the two differ (`anthropics/skills`, `mattpocock/skills`, `obra/superpowers`, `wshobson/agents`,
+  `trailofbits/skills` and both `claude-skills`). The index now records it as `meta.sources[...].marketplaceName`.
+  Shared bundle links made before this fix are corrected when opened, and the installer's `--update` and
+  `--uninstall` now find plugins from those marketplaces. Installer changes ship with its next release.
 
 ## [1.33.0] - 2026-12-02
 
