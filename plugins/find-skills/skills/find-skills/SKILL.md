@@ -161,6 +161,11 @@ find ~/.claude/plugins -name "marketplace.json" 2>/dev/null | head -10 || true
 
 Load any additional marketplace catalogs found.
 
+For every candidate, keep two values from its catalog for the install commands:
+
+- `{marketplace-name}`: the top-level `name` in `marketplace.json`. It can differ from the repository name.
+- `{plugin-name}`: the `name` of the plugin that contains the skill. It can differ from the skill name.
+
 ---
 
 ## Phase 4: Online Search (only if explicitly requested)
@@ -252,8 +257,8 @@ than padding with low-relevance suggestions.
 
 **Install**:
 \`\`\`
-/plugin marketplace add {marketplace-owner}/{marketplace-name}
-/plugin install {marketplace-name}/{skill-name}
+/plugin marketplace add {owner}/{repo}
+/plugin install {plugin-name}@{marketplace-name}
 \`\`\`
 
 ---

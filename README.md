@@ -14,15 +14,34 @@ A Claude Code plugin marketplace with reusable skill plugins for [Claude Code](h
 /plugin install docs@easier-life-skills
 ```
 
-The marketplace browser at the bottom of this README also surfaces plugins from other Claude Code marketplaces. To install those, add each of their marketplaces alongside this one — for example:
+The marketplace browser at the bottom of this README also surfaces plugins from other Claude Code marketplaces. To install those, add their marketplace alongside this one. The part after `@` is the `name` in that marketplace's `marketplace.json`, which is not always the repository name — for example:
 
 ```
 /plugin marketplace add anthropics/skills
-/plugin marketplace add mattpocock/skills
-/plugin install document-skills@skills
+/plugin install document-skills@anthropic-agent-skills
 ```
 
 Or copy the right command directly from the [marketplace browser](#marketplace-browser): every source tag has a `+` button that copies its `/plugin marketplace add …` line, and every plugin detail panel shows both the `marketplace add` and `plugin install` commands you need.
+
+## Start here
+
+Not sure which one to try? These two are good first picks. Everything else is listed under [Plugins](#plugins).
+
+**[`code-audit`](plugins/code-audit/.claude-plugin/plugin.json)**: find breaking REST API changes, weak logging and dead code before your users do. The three skills report what they find and do not change your files.
+
+```
+/plugin install code-audit@easier-life-skills
+```
+
+Then ask: *"Find breaking API changes since the last release"*, *"Review our logging"* or *"Find dead code"*.
+
+**[`auto-board-task`](plugins/auto-board-task/skills/auto-board-task/SKILL.md)**: take the top card of a GitHub Project from Todo to a reviewed pull request. It needs two other plugins:
+
+```
+/plugin install workflow@easier-life-skills
+/plugin install task-agent@easier-life-skills
+/plugin install auto-board-task@easier-life-skills
+```
 
 ## Plugins
 
@@ -30,15 +49,15 @@ Or copy the right command directly from the [marketplace browser](#marketplace-b
 
 | Plugin                                                                                            | What it does                                                                                                            |
 |---------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
-| [`docs`](plugins/docs/.claude-plugin/plugin.json)                                                  | Documentation bundle â€” `changelog` ([SKILL](plugins/docs/skills/changelog/SKILL.md)) and `document-project` ([SKILL](plugins/docs/skills/document-project/SKILL.md))   |
-| [`code-audit`](plugins/code-audit/.claude-plugin/plugin.json)                                      | Code-quality bundle â€” `find-dead-code` ([SKILL](plugins/code-audit/skills/find-dead-code/SKILL.md)), `find-breaking-rest-api` ([SKILL](plugins/code-audit/skills/find-breaking-rest-api/SKILL.md)), and `improve-logging` ([SKILL](plugins/code-audit/skills/improve-logging/SKILL.md)) |
+| [`docs`](plugins/docs/.claude-plugin/plugin.json)                                                  | Documentation bundle — `changelog` ([SKILL](plugins/docs/skills/changelog/SKILL.md)) and `document-project` ([SKILL](plugins/docs/skills/document-project/SKILL.md))   |
+| [`code-audit`](plugins/code-audit/.claude-plugin/plugin.json)                                      | Code-quality bundle — `find-dead-code` ([SKILL](plugins/code-audit/skills/find-dead-code/SKILL.md)), `find-breaking-rest-api` ([SKILL](plugins/code-audit/skills/find-breaking-rest-api/SKILL.md)), and `improve-logging` ([SKILL](plugins/code-audit/skills/improve-logging/SKILL.md)) |
 | [`brainstorm`](plugins/brainstorm/skills/brainstorm/SKILL.md)                                     | Suggest the 5 most valuable features or improvements to build next                                                      |
 | [`task-agent`](plugins/task-agent/skills/task-agent/SKILL.md)                                     | Read tasks from a YAML file (unified single-file format with `id`/`status`, or legacy two-file mode), implement one per run via an agent and open a PR; the `pr-reviewer` and `review-fixer` skills (usable on their own) then review the PR and fix the review comments; thin `task-agent-workflow` / `pr-reviewer-workflow` / `review-fixer-workflow` adapters expose their results to `workflow` runs (used by `auto-board-task`) |
 | [`find-skills`](plugins/find-skills/skills/find-skills/SKILL.md)                                  | Analyze the active repository and recommend relevant Claude Code skills from known marketplaces                         |
 | [`scaffold`](plugins/scaffold/skills/scaffold/SKILL.md)                                           | Generate a complete plugin skeleton (`plugin.json`, `SKILL.md`, evals, optional agents/references) from a single prompt |
 | [`release`](plugins/release/skills/release/SKILL.md)                                              | Cut a release: semver bump from conventional commits, version files, `changelog`, git tag and GitHub release — confirms before anything outward-facing |
 | [`workflow`](plugins/workflow/skills/workflow/SKILL.md)                                           | Run multi-step skill workflows declared in workflow YAML — `${{ … }}` interpolation, `if` conditions, `for_each` / `until` loops (also over groups of steps, e.g. review→fix until clean), `retry`          |
-| [`auto-board-task`](plugins/auto-board-task/skills/auto-board-task/SKILL.md)                      | Process the top Todo card on a GitHub Project end-to-end â€” bundles the `gh-project-sync` board â‡„ `tasks.yml` reconciler and chains it with `task-agent` via the `workflow` skill so one invocation pulls the board into `tasks.yml`, claims the top Todo card (**In Progress**), opens a PR for exactly that task, and syncs the card to **In Review** with the PR link |
+| [`auto-board-task`](plugins/auto-board-task/skills/auto-board-task/SKILL.md)                      | Process the top Todo card on a GitHub Project end-to-end — bundles the `gh-project-sync` board ⇄ `tasks.yml` reconciler and chains it with `task-agent` via the `workflow` skill so one invocation pulls the board into `tasks.yml`, claims the top Todo card (**In Progress**), opens a PR for exactly that task, and syncs the card to **In Review** with the PR link |
 | [`security-review`](plugins/security-review/skills/security-review/SKILL.md)                     | Scan a codebase for OWASP Top-10 vulnerabilities, hardcoded secrets, insecure dependencies, and unsafe patterns. Read-only report ranked by severity (Critical / High / Medium / Low) |
 | [`pr-description`](plugins/pr-description/skills/pr-description/SKILL.md) | Generate a PR title and description from the branch's diff and commits, following the repo's PR template if one exists. Read-only; falls back to git only without `gh` |
 | [`ci-doctor`](plugins/ci-doctor/skills/ci-doctor/SKILL.md) | Diagnose failing GitHub Actions runs: fetches failed-step logs (`gh run view --log-failed`), classifies each failure (test, lint/type, dependency, flaky/timeout, config/secrets) and proposes a fix. Read-only; falls back to pasted logs without `gh` |
@@ -67,7 +86,7 @@ Or copy the right command directly from the [marketplace browser](#marketplace-b
 
 ## Marketplace Browser
 
-Browse and search skills, agents, commands, hooks, and MCP servers from **multiple Claude Code marketplaces** (currently `dan323/easier-life-skills`, `anthropics/skills`, and `mattpocock/skills`) at the interactive marketplace:
+Browse and search skills, agents, commands, hooks, and MCP servers from **multiple Claude Code marketplaces** (this one, `anthropics/skills`, `mattpocock/skills`, `obra/superpowers`, `wshobson/agents` and more) at the interactive marketplace:
 
 **https://ai.dan323.dev/**
 
