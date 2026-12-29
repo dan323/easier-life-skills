@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+Installer (`@dan323/easier-life-skills`) bumped to 1.10.1. Version 1.10.0 never reached npm, so this release also
+brings the installer changes listed under 1.33.0.
+
+### Changed
+- **Installer publishing** - `installer.yml` publishes with npm trusted publishing instead of the `NPM_TOKEN` secret,
+  which npm has rejected as invalid or expired since November (ADR 0017).
+
 ### Fixed
 - **`find-skills` plugin v1.0.1** - the report now gives install commands as `<plugin>@<marketplace>`, with the
   marketplace's own `name`; the previous `<marketplace>/<skill>` form is rejected by Claude Code.
@@ -12,7 +19,7 @@
   marketplace where the two differ (`anthropics/skills`, `mattpocock/skills`, `obra/superpowers`, `wshobson/agents`,
   `trailofbits/skills` and both `claude-skills`). The index now records it as `meta.sources[...].marketplaceName`.
   Shared bundle links made before this fix are corrected when opened, and the installer's `--update` and
-  `--uninstall` now find plugins from those marketplaces. Installer changes ship with its next release.
+  `--uninstall` now find plugins from those marketplaces.
 
 ## [1.33.0] - 2026-12-02
 
