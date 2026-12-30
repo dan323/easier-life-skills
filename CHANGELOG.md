@@ -5,6 +5,10 @@
 Installer (`@dan323/easier-life-skills`) bumped to 1.10.1. Version 1.10.0 never reached npm, so this release also
 brings the installer changes listed under 1.33.0.
 
+### Added
+- **`code-audit` plugin v1.1.1** - its own `README.md`, with an example report from a real project, a `LICENSE` file and
+  an icon (source: `docs/code-audit-icon.svg`).
+
 ### Changed
 - **Installer publishing** - `installer.yml` publishes with npm trusted publishing instead of the `NPM_TOKEN` secret,
   which npm has rejected as invalid or expired since November (ADR 0017).

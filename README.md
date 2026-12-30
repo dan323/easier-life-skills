@@ -27,7 +27,7 @@ Or copy the right command directly from the [marketplace browser](#marketplace-b
 
 Not sure which one to try? These two are good first picks. Everything else is listed under [Plugins](#plugins).
 
-**[`code-audit`](plugins/code-audit/.claude-plugin/plugin.json)**: find breaking REST API changes, weak logging and dead code before your users do. The three skills report what they find and do not change your files.
+**[`code-audit`](plugins/code-audit/README.md)**: find breaking REST API changes, weak logging and dead code before your users do. The three skills report what they find and do not change your files.
 
 ```
 /plugin install code-audit@easier-life-skills
@@ -50,7 +50,7 @@ Then ask: *"Find breaking API changes since the last release"*, *"Review our log
 | Plugin                                                                                            | What it does                                                                                                            |
 |---------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
 | [`docs`](plugins/docs/.claude-plugin/plugin.json)                                                  | Documentation bundle — `changelog` ([SKILL](plugins/docs/skills/changelog/SKILL.md)) and `document-project` ([SKILL](plugins/docs/skills/document-project/SKILL.md))   |
-| [`code-audit`](plugins/code-audit/.claude-plugin/plugin.json)                                      | Code-quality bundle — `find-dead-code` ([SKILL](plugins/code-audit/skills/find-dead-code/SKILL.md)), `find-breaking-rest-api` ([SKILL](plugins/code-audit/skills/find-breaking-rest-api/SKILL.md)), and `improve-logging` ([SKILL](plugins/code-audit/skills/improve-logging/SKILL.md)) |
+| [`code-audit`](plugins/code-audit/README.md)                                      | Code-quality bundle — `find-dead-code` ([SKILL](plugins/code-audit/skills/find-dead-code/SKILL.md)), `find-breaking-rest-api` ([SKILL](plugins/code-audit/skills/find-breaking-rest-api/SKILL.md)), and `improve-logging` ([SKILL](plugins/code-audit/skills/improve-logging/SKILL.md)) |
 | [`brainstorm`](plugins/brainstorm/skills/brainstorm/SKILL.md)                                     | Suggest the 5 most valuable features or improvements to build next                                                      |
 | [`task-agent`](plugins/task-agent/skills/task-agent/SKILL.md)                                     | Read tasks from a YAML file (unified single-file format with `id`/`status`, or legacy two-file mode), implement one per run via an agent and open a PR; the `pr-reviewer` and `review-fixer` skills (usable on their own) then review the PR and fix the review comments; thin `task-agent-workflow` / `pr-reviewer-workflow` / `review-fixer-workflow` adapters expose their results to `workflow` runs (used by `auto-board-task`) |
 | [`find-skills`](plugins/find-skills/skills/find-skills/SKILL.md)                                  | Analyze the active repository and recommend relevant Claude Code skills from known marketplaces                         |

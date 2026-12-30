@@ -1,8 +1,11 @@
 {
   "name": "code-audit",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Code-quality audit bundle — find unused code, find breaking REST API changes, and audit logging quality. All three skills are read-only and produce prioritised reports.",
   "author": { "name": "dan323" },
+  "homepage": "https://github.com/dan323/easier-life-skills/tree/master/plugins/code-audit",
+  "repository": "https://github.com/dan323/easier-life-skills",
+  "license": "MIT",
   "category": "code-quality",
   "skills": [
     "./skills/find-dead-code",
