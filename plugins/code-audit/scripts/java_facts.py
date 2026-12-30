@@ -34,20 +34,30 @@ MODIFIERS = {"public", "protected", "private", "static", "final", "abstract", "s
 NOT_A_TYPE = MODIFIERS | {"return", "new", "throw", "else", "case", "assert", "yield", "package", "import", "do", "record", "class",
                              "interface", "enum"}
 
+# Annotations that do not make anything call the annotated member.
+PASSIVE = {"Nullable", "NonNull", "Nonnull", "NotNull", "CheckForNull", "SuppressWarnings", "SafeVarargs", "Deprecated",
+           "CheckReturnValue", "Contract"}
+# A setting or call that registers whole packages, such as component-scan, type-handlers-package or packages(...).
+REGISTERS = re.compile(r"packages?(?:name)?s?\b|packagesToScan|(?:component-?|@\w*)scan\w*", re.I)
+JAVADOC = re.compile(r"/\*\*.*?\*/", re.S)
+JAVADOC_REFERENCE = re.compile(r"@(?:link|linkplain|see|throws|exception|value)\s+([^}\n]*)")
+
 MASK = re.compile(r'"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', re.S)
-WORD = re.compile(r"[A-Za-z_$][\w$]*")
+WORD = re.compile(r"(?:[^\W\d]|\$)[\w$]*")
 ANNOTATIONS = r"(?P<ann>(?:@[\w.]+(?:\((?:[^()]|\([^()]*\))*\))?\s+)*)"
+INNER_ANNOTATIONS = ANNOTATIONS.replace("?P<ann>", "?P<ann2>")
 MODS = r"(?P<mods>(?:(?:" + "|".join(sorted(MODIFIERS)) + r")\s+)*)"
 TYPE = r"(?P<type>[\w.]+(?:<[^;{}()=]*>)?(?:\[\])*)"
-METHOD = re.compile(r"(?m)^[ \t]*" + ANNOTATIONS + MODS + r"(?:<[^>{;()]*>+\s+)?" + TYPE +
+METHOD = re.compile(r"(?m)^[ \t]*" + ANNOTATIONS + MODS + INNER_ANNOTATIONS + r"(?:<[^>{;()]*>+\s+)?" + TYPE +
                     r"\s+(?P<name>\w+)\s*\((?P<params>[^;{}]*?)\)\s*(?:throws\s+[\w.,\s]+)?[{;]")
-FIELD = re.compile(r"(?m)^[ \t]*" + ANNOTATIONS + MODS + TYPE + r"\s+(?P<name>\w+)\s*[=;,]")
+FIELD = re.compile(r"(?m)^[ \t]*" + ANNOTATIONS + MODS + INNER_ANNOTATIONS + TYPE + r"\s+(?P<name>\w+)\s*[=;,]")
 TOP_TYPE = re.compile(r"(?m)^" + ANNOTATIONS + r"(?:(?:public|final|abstract|sealed|non-sealed|strictfp)\s+)*"
                       r"(?P<kind>class|interface|enum|record|@interface)\s+(?P<name>\w+)(?P<rest>[^{;]*)")
 ANY_IMPORT = re.compile(r"(?m)^\s*import\s[^;]*;")
 IMPORT = re.compile(r"(?m)^\s*import\s+(static\s+)?([\w.]+)\.(\w+)\s*;")
 
 CATCH = re.compile(r"\bcatch\s*\(\s*(?:final\s+)?(?P<type>[\w.|\s]+?)\s+(?P<var>\w+)\s*\)\s*\{")
+EXCEPTION_PARAMETER = re.compile(r"\b\w*(?:Throwable|Exception|Error)\s+(\w+)\s*(?=[,)])")
 LOG_CALL = re.compile(r"\b(?P<logger>\w*log(?:ger)?)\s*\.\s*(?P<level>trace|debug|info|warn|warning|error|fatal|severe)"
                       r"\s*\(", re.I)
 
@@ -100,15 +110,29 @@ def list_files(root):
     return sorted(names)
 
 
+SKIPPED = []
+
+
 def read(root, name):
     path = os.path.join(root, name)
     try:
-        if os.path.islink(path) or os.path.getsize(path) > MAX_BYTES:
+        if os.path.islink(path):
+            return None     # git lists the target as well, unless it is outside the repository
+        if os.path.getsize(path) > MAX_BYTES:
+            SKIPPED.append(name)
             return None
-        with open(path, encoding="utf-8", errors="replace") as handle:
+        with open(path, encoding="utf-8-sig", errors="replace") as handle:
             return handle.read()
     except OSError:
+        SKIPPED.append(name)
         return None
+
+
+def show_skipped():
+    if SKIPPED:
+        print(f"\n== WARNING: {len(SKIPPED)} files were too large or unreadable; anything used only there looks unused")
+        for name in SKIPPED[:20]:
+            print("  " + name)
 
 
 def is_test(path):
@@ -124,6 +148,11 @@ def squeeze(text, width=220):
 
 def annotation_names(text):
     return re.findall(r"@([\w.]+)", text)
+
+
+def active_annotations(match):
+    """Annotations that may make a framework use the member."""
+    return [a for a in annotation_names(match["ann"] + match["ann2"]) if a.split(".")[-1] not in PASSIVE]
 
 
 def show(title, rows, limit):
@@ -169,19 +198,35 @@ def unused(root, limit):
 
     literals = {}   # word inside a Java string or config file -> first place it appears
     dotted = {}     # dotted name (class or package) -> first place it appears
+    packages = {}   # package -> first place that registers everything in it
     for source in java:
+        lines = None
         for match in MASK.finditer(source.raw):
             if match.group(0)[0] == '"':
+                names = re.findall(r"\w+(?:\.\w+)*", match.group(0)) if "." in match.group(0) else []
+                if names:
+                    lines = lines or source.raw.splitlines()
+                    if registers(lines, source.line(match.start()) - 1, source.path):
+                        for name in names:
+                            packages.setdefault(name, source.at(match.start()))
                 for word in WORD.findall(match.group(0)):
                     literals.setdefault(word, source.at(match.start()))
                 for name in dotted_names(match.group(0)):
                     dotted.setdefault(name, source.at(match.start()))
     for name, text in configs.items():
-        for number, line in enumerate(text.splitlines(), 1):
+        lines = text.splitlines()
+        for number, line in enumerate(lines, 1):
             for word in WORD.findall(line):
                 literals.setdefault(word, f"{name}:{number}")
-            for found in dotted_names(line):
+            found_names = dotted_names(line)
+            for found in found_names:
                 dotted.setdefault(found, f"{name}:{number}")
+            key = REGISTERS.search(line)
+            if key:     # also packages without a dot, but only in the value
+                found_names += re.findall(r"\w+", re.sub(r"[\w.]*\.[\w.]*", " ", line[key.end():]))
+            if found_names and registers(lines, number - 1, name):
+                for found in found_names:
+                    packages.setdefault(found, f"{name}:{number}")
 
     imports, javadoc_imports, private, methods, by_name, types, registered = [], [], [], [], [], [], []
     excluded = collections.Counter()
@@ -200,13 +245,15 @@ def unused(root, limit):
     for source in java:
         body = ANY_IMPORT.sub("", source.code)
         used = set(WORD.findall(body))
-        raw_used = None
+        documented_names = None
         for match in IMPORT.finditer(source.code):
             if match[3] in used:
                 continue
-            raw_used = raw_used or set(WORD.findall(ANY_IMPORT.sub("", source.raw)))
+            if documented_names is None:
+                documented_names = {word for comment in JAVADOC.findall(source.raw)
+                                    for reference in JAVADOC_REFERENCE.findall(comment) for word in WORD.findall(reference)}
             row = f"{source.at(match.start(2))}  {match[2]}.{match[3]}"
-            (javadoc_imports if match[3] in raw_used else imports).append(row)
+            (javadoc_imports if match[3] in documented_names else imports).append(row)
 
     for source in main:
         top = TOP_TYPE.search(source.code)
@@ -216,7 +263,7 @@ def unused(root, limit):
             name = match["name"]
             if "private" not in match["mods"].split() or match["type"] in NOT_A_TYPE or counts[name] != 1:
                 continue
-            if match["ann"].strip() or GENERATES_ACCESS.search(source.code) or name in SERIALIZATION:
+            if active_annotations(match) or GENERATES_ACCESS.search(source.code) or name in SERIALIZATION:
                 excluded["private fields that an annotation or serialization may read"] += 1
                 continue
             private.append(f"{source.at(match.start('name'))}  field {name}" + named(name, literals))
@@ -224,18 +271,18 @@ def unused(root, limit):
             name, mods = match["name"], match["mods"].split()
             if "private" in mods:
                 if counts[name] == 1:
-                    if match["ann"].strip() or name in SERIALIZATION:
+                    if active_annotations(match) or name in SERIALIZATION:
                         excluded["private methods that an annotation or serialization may call"] += 1
                     else:
                         private.append(f"{source.at(match.start('name'))}  method {name}()" + named(name, literals))
                 continue
             if main_words[name] + test_words[name] > declared[name]:
-                if main_words[name] <= declared_main[name] and not match["ann"].strip():
+                if main_words[name] <= declared_main[name] and not active_annotations(match):
                     excluded["methods called only from tests"] += 1
                 continue
             if name == "main" or re.match(r"(?:get|set|is)[A-Z]", name):
                 excluded["getters, setters and main methods without a caller"] += 1
-            elif match["ann"].strip():
+            elif active_annotations(match):
                 excluded["annotated methods without a caller (overrides, endpoints, beans, listeners)"] += 1
             else:
                 context = []
@@ -252,15 +299,17 @@ def unused(root, limit):
             continue
         name = top["name"]
         outside_main = main_words[name] - counts[name]
-        if outside_main > 0:
+        body = source.code.find("{", top.end())
+        end = source.close(body + 1) if body >= 0 else len(source.code)
+        if outside_main > 0 or re.search(r"\b" + re.escape(name) + r"\b", source.code[:top.start()] + source.code[end:]):
             continue
         full = f"{source.package}.{name}"
         if test_words[name]:
             excluded["types used only from tests"] += 1
-        elif full in dotted or source.package in dotted:
-            key = full if full in dotted else source.package
+        elif full in dotted or source.package in packages:
+            key, place = (full, dotted[full]) if full in dotted else (source.package, packages[source.package])
             excluded["types that a configuration file or string registers"] += 1
-            registered.append(f"{source.at(top.start('name'))}  {name}: {key} is named in {dotted[key]}"
+            registered.append(f"{source.at(top.start('name'))}  {name}: {key} is named in {place}"
                               + (f"; has @{', @'.join(annotation_names(head))}" if head.strip() else ""))
         elif head.strip():
             excluded["types with an annotation, probably managed by a framework"] += 1
@@ -268,24 +317,48 @@ def unused(root, limit):
             excluded["getters, setters and main methods without a caller"] += 1
         else:
             types.append(f"{source.at(top.start('name'))}  {top['kind']} {name} {squeeze(top['rest'], 90)}".rstrip()
-                         + named(name, literals) + documented(name, docs))
+                         + named(name, literals) + documented(name, docs)
+                         + (f"  (its package is mentioned in {dotted[source.package]}, which may not register it)"
+                            if source.package in dotted else ""))
 
     print(f"Java files: {len(java)} ({len(main)} main, {len(java) - len(main)} test); other JVM sources: {len(others)}; "
           f"configuration files searched: {len(configs)}")
     show("Imports not used in the file", imports, limit)
-    show("Imports used only in comments or Javadoc", javadoc_imports, limit)
+    show("Imports used only by Javadoc references", javadoc_imports, limit)
     show("Private members never referenced in their file", private, limit)
     show("Methods whose name nothing in the repository uses", methods, limit)
     show("Methods without a caller, but a string or configuration file contains the word", by_name, limit)
     show("Types nothing refers to", types, limit)
-    show("NOT DEAD, do not report: types that only configuration or a string registers", registered, min(limit, 15))
+    show("NOT DEAD, do not report: types that only configuration or a string registers", registered, limit)
     print("\n== Left out of the lists above")
     for reason, count in sorted(excluded.items()):
         print(f"  {count} {reason}")
+    show_skipped()
 
 
 def named(name, literals):
     return f"  (word appears in {literals[name]})" if name in literals else ""
+
+
+def registers(lines, index, path):
+    """Whether the line, or the setting or call it continues, registers packages."""
+    java = path.endswith(".java")
+    for back in range(0, 9):
+        if index - back < 0:
+            return False
+        line = lines[index - back].strip()
+        if back:
+            if not line or (java and re.search(r"[;{}]", line)) or "/>" in line:
+                return False
+        if re.search(r"logg|level", line, re.I):
+            return False
+        if REGISTERS.search(line):
+            return True
+        # Only lists continue in a configuration file; elsewhere the previous line is another setting.
+        if not java and not (line.startswith(("-", "<value", "<list", "<array")) or
+                             (index - back > 0 and lines[index - back - 1].rstrip().endswith(("\\", ",")))):
+            return False
+    return False
 
 
 def documented(name, docs):
@@ -320,6 +393,17 @@ def without_comments(source, start, end):
     return MASK.sub(lambda m: m.group(0) if m.group(0)[0] in "\"'" else " ", source.raw[start:end])
 
 
+def statement_before(source, offset):
+    """The start of the statement that contains `offset`, such as `if (x)` or `default ->`."""
+    start = offset
+    while start > 0:
+        start = max(source.code.rfind(char, 0, start) for char in ";{}")
+        part = source.code[start + 1:offset]
+        if start < 0 or part.count(")") <= part.count("("):
+            break
+    return squeeze(without_comments(source, start + 1, offset), 400)
+
+
 def in_parens(code, start, end):
     part = code[start:end]
     return part.count("(") > part.count(")")
@@ -346,8 +430,11 @@ def logging(root, limit):
         nested = blocks(source)
 
         def context(offset):
-            """(enclosing method, conditions around the line, innermost first)"""
+            """(enclosing method, conditions around the line innermost first, exception parameters)"""
             method, guards = "", []
+            lead = statement_before(source, offset)
+            if GUARD.match(lead):
+                guards.append(lead)
             for start, end, header in reversed(nested):
                 if start < offset < end:
                     if GUARD.match(header):
@@ -356,7 +443,7 @@ def logging(root, limit):
                         method = header
                         break
             found = re.search(r"(\w+)\s*\(", re.sub(r"@[\w.]+(?:\((?:[^()]|\([^()]*\))*\))?", "", method))
-            return (found.group(1) + "()" if found else "?"), guards
+            return (found.group(1) + "()" if found else "?"), guards, EXCEPTION_PARAMETER.findall(method)
 
         catches = []
         for match in found_catches:
@@ -380,14 +467,16 @@ def logging(root, limit):
             shown = squeeze(source.raw[match.start():end])
             inside = [c for c in catches if c[0] <= match.start() < c[1]]
             variables = [c[2] for c in inside]
-            if inside and not any(re.search(r"\b" + re.escape(v) + r"\b", arguments) for v in variables):
+            if inside and not re.search(r"\b" + re.escape(variables[-1]) + r"\b", arguments):
                 rest = source.code[inside[-1][0]:inside[-1][1] - 1]
                 note = " (the block throws)" if re.search(r"\bthrow\b", rest) else ""
                 dropped.append(f"{source.at(match.start())}  exception variable is `{variables[-1]}`{note}: {shown}")
             if re.search(r'"\s*\+|\+\s*"|\bString\s*\.\s*format\s*\(|"\s*\.\s*formatted\s*\(', arguments):
                 glued.append(f"{source.at(match.start())}  {shown}")
-            method, guards = context(match.start())
-            scope = f"exception `{variables[-1]}` in scope" if inside else "no exception in scope"
+            method, guards, parameters = context(match.start())
+            scope = f"exception `{variables[-1]}` in scope" if inside else "no enclosing catch block"
+            if parameters:
+                scope += f"; exception parameter `{'`, `'.join(parameters)}`"
             calls.append((level, f"{source.at(match.start())}  in {method}; {scope}\n      {shown}"
                           + "".join(f"\n      inside: {squeeze(g, 160)}" for g in guards)))
 
@@ -399,6 +488,7 @@ def logging(root, limit):
     show("Log messages built with + or String.format", glued, limit)
     for wanted in (("error", "fatal", "severe"), ("warn", "warning"), ("info",), ("debug", "trace")):
         show("All log calls at " + "/".join(wanted), [row for level, row in calls if level in wanted], limit)
+    show_skipped()
 
 
 def main():

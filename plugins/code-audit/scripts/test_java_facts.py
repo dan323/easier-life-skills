@@ -17,6 +17,7 @@ class JavaFacts(unittest.TestCase):
                 with open(path, "w", encoding="utf-8") as handle:
                     handle.write(text)
             out = io.StringIO()
+            java_facts.SKIPPED.clear()
             with contextlib.redirect_stdout(out):
                 getattr(java_facts, what)(root, 60)
         lists, title = {}, ""
@@ -36,13 +37,13 @@ import java.util.Set;
 import static org.mockito.Mockito.*;
 import org.mockito.Mockito;
 /** See {@link Map}. */
-class A { List<String> x() { return null; } }
+class A { List<String> x() { return null; } } // used Set before
 """})
         unused = lists["Imports not used in the file"]
         self.assertIn("A.java:4  java.util.Set", unused)
         self.assertIn("A.java:6  org.mockito.Mockito", unused)
         self.assertNotIn("List", unused)
-        self.assertIn("java.util.Map", lists["Imports used only in comments or Javadoc"])
+        self.assertIn("java.util.Map", lists["Imports used only by Javadoc references"])
 
     def test_private_members(self):
         lists = self.facts("unused", {"src/main/java/a/A.java": """package a;
@@ -56,7 +57,8 @@ class A {
     private int helper() { return alive; }
     int run() { return helper(); }
 }
-""", "src/main/java/a/B.java": "package a;\n@Data\nclass B { private int read; }\n"})
+""", "src/main/java/a/B.java": "package a;\n@Data\nclass B {\n    private int read;\n}\n"})
+        self.assertIn("2 private fields that an annotation", lists["Left out of the lists above"])
         private = lists["Private members never referenced in their file"]
         self.assertIn("A.java:4  field dead", private)
         self.assertIn("method unusedHelper()", private)
@@ -140,12 +142,84 @@ class A {
 }
 """})
         warn = lists["All log calls at warn/warning"]
-        self.assertIn('in start(); no exception in scope', warn)
+        self.assertIn('in start(); no enclosing catch block', warn)
         self.assertIn('inside: if (System.getenv("SOCKET") != null)', warn)
         self.assertIn("inside: for (String s : ids)", lists["All log calls at info"])
         glued = lists["Log messages built with + or String.format"]
         self.assertIn("A.java:8", glued)
         self.assertNotIn("A.java:9", glued)
+
+    def test_annotations_between_modifiers_and_type(self):
+        dead = self.facts("unused", {"src/main/java/a/A.java": """package a;
+class A {
+    public @Nullable String dead() { return null; }
+    @Deprecated
+    public String old() { return null; }
+    public @Override String overriding() { return null; }
+    void run() { 处理(); }
+    void 处理() { }
+}
+"""})["Methods whose name nothing in the repository uses"]
+        self.assertIn("dead()", dead)
+        self.assertIn("old()", dead)
+        self.assertNotIn("overriding", dead)
+        self.assertNotIn("处理", dead)
+
+    def test_package_mentions(self):
+        lists = self.facts("unused", {
+            "src/main/java/com/acme/Unused.java": "package com.acme;\nclass Unused { Unused() { } }\n",
+            "src/main/java/handlers/DateHandler.java": "\ufeffpackage handlers;\nclass DateHandler { }\n",
+            "src/main/java/com/acme/rest/Users.java": "package com.acme.rest;\nclass Users { }\n",
+            "src/main/java/com/acme/jobs/Nightly.java": "package com.acme.jobs;\nclass Nightly { }\n",
+            "src/main/java/com/acme/Main.java": """package com.acme;
+class Helper { }
+public class Main {
+    Helper helper = new Helper();
+    public static void main(String[] args) {
+        LOG.info("Not scanning com.acme");
+        app.packages(
+            "com.acme.other",
+            "com.acme.rest");
+    }
+}
+""",
+            "application.yml": "logging:\n  level:\n    com.acme: INFO\nscan-packages:\n  - com.acme.jobs\n",
+            "mybatis.properties": "mybatis.type-handlers-package=handlers\n"})
+        types = lists["Types nothing refers to"]
+        self.assertIn("class Unused  (its package is mentioned in", types)
+        self.assertEqual(1, len(types.strip().splitlines()))
+        registered = lists["NOT DEAD, do not report: types that only configuration or a string registers"]
+        for name in ("DateHandler", "Users", "Nightly"):
+            self.assertIn(name, registered)
+
+    def test_large_files_are_named(self):
+        size, java_facts.MAX_BYTES = java_facts.MAX_BYTES, 100
+        try:
+            lists = self.facts("unused", {"src/main/java/a/Big.java": "package a;\n" + "// x\n" * 50})
+        finally:
+            java_facts.MAX_BYTES = size
+        self.assertIn("Big.java", lists["WARNING"])
+
+    def test_nested_catches_parameters_and_single_statements(self):
+        lists = self.facts("logging", {"src/main/java/a/A.java": """package a;
+class A {
+    void nested() {
+        try { go(); } catch (IOException outer) {
+            try { close(); } catch (IOException inner) { LOG.warn("Cleanup failed", outer); }
+        }
+    }
+    void failed(String id, Throwable cause) { LOG.warn("Failure"); }
+    void single() {
+        if (System.getenv("SOCKET") != null)
+            LOG.info("Missing resource");
+        switch (x) { case 1 -> go(); default -> LOG.debug("Unknown"); }
+    }
+}
+"""})
+        self.assertIn("exception variable is `inner`", lists["Log calls in a catch block that leave the exception out"])
+        self.assertIn("no enclosing catch block; exception parameter `cause`", lists["All log calls at warn/warning"])
+        self.assertIn('inside: if (System.getenv("SOCKET") != null)', lists["All log calls at info"])
+        self.assertIn("inside: default ->", lists["All log calls at debug/trace"])
 
 
 if __name__ == "__main__":

@@ -227,7 +227,7 @@ Work through **every** list it prints; do not sample. If a list is cut off, run 
 | List | Tier |
 |---|---|
 | Imports not used in the file | High |
-| Imports used only in comments or Javadoc | Not dead: removing one breaks a Javadoc link. Give the count in one line |
+| Imports used only by Javadoc references | Not dead: removing one breaks a Javadoc link. Give the count in one line |
 | Private members never referenced in their file | High |
 | Methods whose name nothing in the repository uses | Medium in an application; Low in a library, or when the type implements or extends something from outside the repository |
 | Methods without a caller, but a string or file contains the word | Open the place it names. Drop the method if that is a real use; otherwise treat it like the list above |

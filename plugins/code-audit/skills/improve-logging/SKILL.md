@@ -140,7 +140,7 @@ logger.info({ orderId, userId }, 'Order placed')
 
 ## Phase 3: Scan for Issues
 
-**For Java, start with the output of the bundled script from Phase 1.** It contains facts that a search by line cannot see. It lists every catch block that neither logs, throws nor uses the exception; every log call in a catch block that leaves the exception out; messages built with `+` or `String.format`; and every log call with its method, whether an **exception is in scope**, and the **conditions around it** (`inside:`). If a list is cut off, run it again with a higher `--limit`.
+**For Java, start with the output of the bundled script from Phase 1.** It contains facts that a search by line cannot see. It lists every catch block that neither logs, throws nor uses the exception; every log call in a catch block that leaves the exception out; messages built with `+` or `String.format`; and every log call with its method, whether an **exception is available** (from an enclosing catch block or a method parameter), and the **conditions around it** (`inside:`). If a list is cut off, run it again with a higher `--limit`.
 
 Work through every list, and judge each entry; they are candidates, not findings:
 
@@ -308,7 +308,7 @@ Compare each log call against the pattern established in Phase 2:
 
 Search results show one line; whether a finding is right depends on the lines around it. Before a finding goes into the report, read the enclosing method and check:
 
-1. **The code you suggest would compile.** Suggest passing an exception only if the line is inside a catch block (or a callback that receives one), and use the variable's real name. Without an exception in scope there is no cause to add; look for another value that helps, or drop the finding.
+1. **The code you suggest would compile.** Suggest passing an exception only if one is accessible at that line: from a catch block, a method or callback parameter, or a local variable. Use its real name. Without one there is no cause to add; look for another value that helps, or drop the finding.
 2. **The line can run, and when.** Read every condition around it. A `default` branch that no value reaches never logs. A warning inside "only if X is configured" is not routine: someone asked for X and did not get it.
 3. **How often it runs.** Say "on every message" or "floods the log" only if you have seen the loop or handler that repeats it, and no throttle around it.
 4. **The level fits what happens next**, not only the words in the message.
