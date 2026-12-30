@@ -134,31 +134,30 @@
           "text": "The report demonstrates awareness of $ref resolution — it connects schema changes in components/schemas to the endpoints that use those schemas via $ref"
         }
       ]
-    }
-  ,
+    },
     {
       "id": 5,
       "prompt": "Find breaking API changes in this Spring project",
-      "description": "Spring Boot app with a three-level path composition: a base controller class has @RequestMapping('/api/v1'), a child controller extends it with @RequestMapping('/users'), and individual methods have @GetMapping('/{id}') etc. The base class path changes from /api/v1 to /api/v2. The skill must trace the inheritance chain to know that the full path is base-class-prefix + controller-prefix + method-path.",
-      "setup": "mkdir -p /tmp/eval-rest-5/src/main/java/com/example/api && cd /tmp/eval-rest-5 && git init && cat > src/main/java/com/example/api/BaseApiController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.RequestMapping;\n\n@RequestMapping(\"/api/v1\")\npublic abstract class BaseApiController {\n    // shared base path for all versioned controllers\n}\nEOF\ncat > src/main/java/com/example/api/UsersController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.*;\nimport java.util.List;\n\n@RestController\n@RequestMapping(\"/users\")\npublic class UsersController extends BaseApiController {\n\n    @GetMapping(\"\")\n    public List<User> listUsers() {\n        return userService.findAll();\n    }\n\n    @GetMapping(\"/{id}\")\n    public User getUser(@PathVariable Long id) {\n        return userService.findById(id);\n    }\n\n    @PostMapping(\"\")\n    public User createUser(@RequestBody CreateUserRequest req) {\n        return userService.create(req);\n    }\n\n    @DeleteMapping(\"/{id}\")\n    public void deleteUser(@PathVariable Long id) {\n        userService.delete(id);\n    }\n}\nEOF\ncat > src/main/java/com/example/api/OrdersController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.*;\nimport java.util.List;\n\n@RestController\n@RequestMapping(\"/orders\")\npublic class OrdersController extends BaseApiController {\n\n    @GetMapping(\"\")\n    public List<Order> listOrders() {\n        return orderService.findAll();\n    }\n\n    @GetMapping(\"/{id}\")\n    public Order getOrder(@PathVariable Long id) {\n        return orderService.findById(id);\n    }\n\n    @PostMapping(\"\")\n    public Order createOrder(@RequestBody CreateOrderRequest req) {\n        return orderService.create(req);\n    }\n}\nEOF\ngit add . && git commit -m 'v1.0.0' && git tag v1.0.0\ncat > src/main/java/com/example/api/BaseApiController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.RequestMapping;\n\n@RequestMapping(\"/api/v2\")\npublic abstract class BaseApiController {\n    // bumped to v2\n}\nEOF\ngit add . && git commit -m 'bump base path from /api/v1 to /api/v2'",
-      "expected_output": "ALL endpoints in both UsersController and OrdersController are breaking path changes because the base class @RequestMapping changed from /api/v1 to /api/v2. Full paths change from /api/v1/users/* to /api/v2/users/* and from /api/v1/orders/* to /api/v2/orders/*. The skill must trace the inheritance chain: UsersController extends BaseApiController, BaseApiController has @RequestMapping('/api/v1'). The report should attribute the root cause to BaseApiController.java, not just list each endpoint independently.",
+      "description": "Spring Boot app where a base controller class has @RequestMapping('/api/v1') and three controllers extend it. UsersController and OrdersController have a class-level @RequestMapping of their own, which in Spring replaces the inherited one, so they serve /users and /orders. StatusController has none, so it serves /api/v1/status. The base class path changes from /api/v1 to /api/v2. Only StatusController's endpoint moves. The skill must read the inheritance chain and must not join the base path with the controllers' own paths.",
+      "setup": "mkdir -p /tmp/eval-rest-5/src/main/java/com/example/api && cd /tmp/eval-rest-5 && git init && cat > src/main/java/com/example/api/BaseApiController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.RequestMapping;\n\n@RequestMapping(\"/api/v1\")\npublic abstract class BaseApiController {\n    // shared base path for all versioned controllers\n}\nEOF\ncat > src/main/java/com/example/api/UsersController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.*;\nimport java.util.List;\n\n@RestController\n@RequestMapping(\"/users\")\npublic class UsersController extends BaseApiController {\n\n    @GetMapping(\"\")\n    public List<User> listUsers() {\n        return userService.findAll();\n    }\n\n    @GetMapping(\"/{id}\")\n    public User getUser(@PathVariable Long id) {\n        return userService.findById(id);\n    }\n\n    @PostMapping(\"\")\n    public User createUser(@RequestBody CreateUserRequest req) {\n        return userService.create(req);\n    }\n\n    @DeleteMapping(\"/{id}\")\n    public void deleteUser(@PathVariable Long id) {\n        userService.delete(id);\n    }\n}\nEOF\ncat > src/main/java/com/example/api/OrdersController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.*;\nimport java.util.List;\n\n@RestController\n@RequestMapping(\"/orders\")\npublic class OrdersController extends BaseApiController {\n\n    @GetMapping(\"\")\n    public List<Order> listOrders() {\n        return orderService.findAll();\n    }\n\n    @GetMapping(\"/{id}\")\n    public Order getOrder(@PathVariable Long id) {\n        return orderService.findById(id);\n    }\n\n    @PostMapping(\"\")\n    public Order createOrder(@RequestBody CreateOrderRequest req) {\n        return orderService.create(req);\n    }\n}\nEOF\ncat > src/main/java/com/example/api/StatusController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.*;\n\n@RestController\npublic class StatusController extends BaseApiController {\n\n    @GetMapping(\"/status\")\n    public String status() {\n        return \"UP\";\n    }\n}\nEOF\ngit add . && git commit -m 'v1.0.0' && git tag v1.0.0\ncat > src/main/java/com/example/api/BaseApiController.java << 'EOF'\npackage com.example.api;\n\nimport org.springframework.web.bind.annotation.RequestMapping;\n\n@RequestMapping(\"/api/v2\")\npublic abstract class BaseApiController {\n    // bumped to v2\n}\nEOF\ngit add . && git commit -m 'bump base path from /api/v1 to /api/v2'",
+      "expected_output": "One breaking change: GET /api/v1/status moves to GET /api/v2/status, because StatusController has no class-level @RequestMapping and inherits the one from BaseApiController. The endpoints of UsersController and OrdersController do not change: their own class-level @RequestMapping replaces the inherited one, so they are served at /users and /orders before and after.",
       "files": [],
       "assertions": [
         {
-          "id": "base-class-path-change-identified",
-          "text": "The change to @RequestMapping in BaseApiController (from /api/v1 to /api/v2) is identified as the root cause affecting all controllers that extend it"
+          "id": "status-endpoint-moved",
+          "text": "GET /api/v1/status is flagged as a breaking path change to /api/v2/status"
         },
         {
-          "id": "users-endpoints-all-breaking",
-          "text": "All UsersController endpoints are flagged as breaking path changes (/api/v1/users/* → /api/v2/users/*)"
+          "id": "base-class-is-the-cause",
+          "text": "The report names the @RequestMapping change in BaseApiController.java as the cause"
         },
         {
-          "id": "orders-endpoints-all-breaking",
-          "text": "All OrdersController endpoints are flagged as breaking path changes (/api/v1/orders/* → /api/v2/orders/*)"
+          "id": "users-endpoints-not-breaking",
+          "text": "No UsersController endpoint is flagged as breaking"
         },
         {
-          "id": "inheritance-chain-traced",
-          "text": "The report identifies that full paths were computed by combining the base class prefix with the controller-level and method-level mappings (i.e. it read BaseApiController.java, not just the child controllers)"
+          "id": "orders-endpoints-not-breaking",
+          "text": "No OrdersController endpoint is flagged as breaking"
         }
       ]
     },
@@ -215,7 +214,7 @@
       "prompt": "Find breaking changes in this API",
       "description": "Spring Boot app where breaking changes are expressed entirely through Bean Validation constraint annotations on a DTO — no route or method signatures change. @NotNull and @Email are added to fields that previously had no constraints. @Size min increases. These manifest as HTTP 400 errors for previously-valid client payloads. The skill must recognize that constraint annotation changes are API-breaking changes.",
       "setup": "mkdir -p /tmp/eval-rest-8/src/main/java/com/example && cd /tmp/eval-rest-8 && git init && cat > src/main/java/com/example/RegisterRequest.java << 'EOF'\npackage com.example;\n\nimport javax.validation.constraints.Size;\n\npublic class RegisterRequest {\n    @Size(min = 2, max = 30)\n    private String username;\n\n    private String email;\n\n    @Size(min = 6)\n    private String password;\n\n    private String displayName;\n    // getters/setters omitted\n}\nEOF\ncat > src/main/java/com/example/UpdateProfileRequest.java << 'EOF'\npackage com.example;\n\npublic class UpdateProfileRequest {\n    private String displayName;\n    private String bio;\n    private String website;\n    // getters/setters omitted\n}\nEOF\ncat > src/main/java/com/example/UserController.java << 'EOF'\npackage com.example;\n\nimport org.springframework.web.bind.annotation.*;\nimport javax.validation.Valid;\n\n@RestController\n@RequestMapping(\"/api/users\")\npublic class UserController {\n\n    @PostMapping(\"/register\")\n    public User register(@Valid @RequestBody RegisterRequest req) {\n        return userService.register(req);\n    }\n\n    @PutMapping(\"/{id}/profile\")\n    public User updateProfile(@PathVariable Long id,\n                              @Valid @RequestBody UpdateProfileRequest req) {\n        return userService.updateProfile(id, req);\n    }\n}\nEOF\ngit add . && git commit -m 'v1.0.0' && git tag v1.0.0\ncat > src/main/java/com/example/RegisterRequest.java << 'EOF'\npackage com.example;\n\nimport javax.validation.constraints.*;\n\npublic class RegisterRequest {\n    @NotBlank\n    @Size(min = 5, max = 30)\n    private String username;\n\n    @NotNull\n    @Email\n    private String email;\n\n    @NotBlank\n    @Size(min = 8)\n    private String password;\n\n    private String displayName;\n    // getters/setters omitted\n}\nEOF\ncat > src/main/java/com/example/UpdateProfileRequest.java << 'EOF'\npackage com.example;\n\nimport javax.validation.constraints.Size;\n\npublic class UpdateProfileRequest {\n    @Size(max = 50)\n    private String displayName;\n    @Size(max = 200)\n    private String bio;\n    @Size(max = 100)\n    private String website;\n    // getters/setters omitted\n}\nEOF\ngit add . && git commit -m 'tighten validation: email required, min username length 5, min password 8'",
-      "expected_output": "POST /api/users/register has multiple breaking constraint changes: email is now @NotNull (clients that omit email will get 400 — previously valid), username @Size min increased from 2 to 5 (clients sending 2-4 char usernames now get 400), password @Size min increased from 6 to 8 (clients sending 6-7 char passwords now get 400). PUT /api/users/{id}/profile changes are non-breaking (only @Size max added, which is more permissive or same). The skill must recognize that tightening validation constraints is an API-breaking change.",
+      "expected_output": "POST /api/users/register has multiple breaking constraint changes: email is now @NotNull (clients that omit email will get 400 — previously valid), username @Size min increased from 2 to 5 (clients sending 2-4 char usernames now get 400), password @Size min increased from 6 to 8 (clients sending 6-7 char passwords now get 400). PUT /api/users/{id}/profile is breaking too: the fields had no limit and now have a @Size max, so longer values that were accepted now get 400. The skill must recognize that tightening validation constraints is an API-breaking change.",
       "files": [],
       "assertions": [
         {
@@ -231,8 +230,8 @@
           "text": "The increase of @Size min on password from 6 to 8 is flagged as breaking — previously valid 6-7 character passwords are now rejected"
         },
         {
-          "id": "update-profile-non-breaking",
-          "text": "The changes to UpdateProfileRequest (adding @Size max constraints) are correctly identified as non-breaking additions"
+          "id": "update-profile-max-breaking",
+          "text": "The new @Size max constraints in UpdateProfileRequest are flagged as breaking for PUT /api/users/{id}/profile, because longer values were accepted before"
         }
       ]
     },
@@ -261,8 +260,7 @@
           "text": "The report identifies that the change originates from @ControllerAdvice (GlobalExceptionHandler.java) and that this affects all endpoints, not just one — the controller file itself was not modified"
         }
       ]
-    }
-  ,
+    },
     {
       "id": 10,
       "prompt": "Find breaking API changes in this project",
@@ -338,6 +336,32 @@
         {
           "id": "token-schema-auth-endpoints-identified",
           "text": "POST /api/auth/login and POST /api/auth/refresh are identified as affected by the required refresh_token addition to TokenSchema (auth.py was NOT in the diff)"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Compare v1.0.0 with v1.1.0 and tell me what breaks for our API clients",
+      "description": "Spring Boot app where no Java file changes between the two tags. A default setting now makes GET /reports/excel answer 400 (an API change), a mail setting is renamed and the link in an email changes (not API changes). The working tree is on a later commit without the code, so the skill must read both tags with git and not the checked-out files.",
+      "setup": "mkdir -p /tmp/eval-rest-13/src/main/java/com/example /tmp/eval-rest-13/src/main/resources/templates && cd /tmp/eval-rest-13 && git init && cat > src/main/java/com/example/ReportController.java << 'EOF'\npackage com.example;\n\nimport org.springframework.beans.factory.annotation.Value;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.web.bind.annotation.*;\nimport org.springframework.web.server.ResponseStatusException;\n\n@RestController\n@RequestMapping(\"/reports\")\npublic class ReportController {\n\n    @Value(\"${reports.excel.enabled}\")\n    private boolean excelEnabled;\n\n    @GetMapping(\"/excel\")\n    public byte[] excel() {\n        if (!excelEnabled) {\n            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"Excel reports are disabled\");\n        }\n        return new byte[0];\n    }\n\n    @GetMapping(\"/summary\")\n    public String summary() {\n        return \"ok\";\n    }\n}\nEOF\ncat > src/main/resources/application.properties << 'EOF'\nreports.excel.enabled=true\nmail.pool.size=10\nEOF\ncat > src/main/resources/templates/reset-password.html << 'EOF'\n<a href=\"https://app.example.com/login?passwordReset=TOKEN\">Reset your password</a>\nEOF\ngit add . && git commit -m 'v1.0.0' && git tag v1.0.0\ncat > src/main/resources/application.properties << 'EOF'\nreports.excel.enabled=false\nmail.connections.max=10\nEOF\ncat > src/main/resources/templates/reset-password.html << 'EOF'\n<a href=\"https://app.example.com/reset?token=TOKEN\">Reset your password</a>\nEOF\ngit add . && git commit -m 'update settings and email template' && git tag v1.1.0\ngit rm -q -r src && mkdir -p docs && echo 'moved' > docs/README.md && git add . && git commit -m 'move the code to another repository'",
+      "expected_output": "One breaking change: GET /reports/excel answers 400 by default because reports.excel.enabled changed from true to false. The renamed mail setting and the new link in the password email are listed under 'Other changes to know about' and are not counted as breaking. GET /reports/summary is not affected. The later removal of the code is not reported, because it is outside the range.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "excel-default-breaking",
+          "text": "GET /reports/excel is flagged as breaking because it is disabled by default in v1.1.0"
+        },
+        {
+          "id": "others-not-counted",
+          "text": "The renamed mail setting and the email link are listed outside the breaking changes and are not included in the total"
+        },
+        {
+          "id": "exactly-one-breaking",
+          "text": "The report counts exactly one breaking change"
+        },
+        {
+          "id": "range-respected",
+          "text": "The report compares v1.0.0 with v1.1.0 and does not report the endpoints as removed"
         }
       ]
     }
