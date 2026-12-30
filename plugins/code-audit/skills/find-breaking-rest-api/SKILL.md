@@ -66,10 +66,10 @@ Always trace prefixes: Flask `url_prefix`, FastAPI router prefixes, Spring `@Req
 
 ### 3. Keep only changes to the REST API
 
-For each change, ask: **if a client sends the same HTTP request to a server with default settings, does it get a different status, a different body or a different effect?**
+For each change, ask: **if a client sends the same HTTP request to a server with the same settings, does it get a different status, a different body or a different effect?** Consider every setting the project supports, not only the defaults: an endpoint that is off by default still has clients on the servers that turned it on.
 
-- **Yes**: it is an API change. Classify it in step 4. This includes a changed default setting that makes an endpoint answer differently, such as a feature that is now off and returns 400.
-- **No, but someone still has to act**: list it under "Other changes to know about" and do not count it as breaking. Examples: a setting that matters only to servers that changed it, links or text in emails, web pages, command-line options, MCP tools, message queues, database migrations.
+- **Yes**: it is an API change. Classify it in step 4. A changed default also counts when it makes an endpoint answer differently on a server that never set it, such as a feature that is now off and returns 400. If the change affects only servers with a certain setting, name the setting in the entry.
+- **No, but someone still has to act**: list it under "Other changes to know about" and do not count it as breaking. Examples: a renamed or removed setting that changes no endpoint, links or text in emails, web pages, command-line options, MCP tools, message queues, database migrations.
 - **No**: leave it out.
 
 ### 4. Classify each change
@@ -114,7 +114,7 @@ For each breaking change, read the code that decides it at both revisions, not o
 
 - The old behaviour was already the same, or was reached another way.
 - The route is not served: it is a test, an example, or a class that nothing registers.
-- The endpoint, field or parameter did not exist at BASE. A new endpoint cannot break a client.
+- The endpoint did not exist at BASE. A new endpoint cannot break a client. A new **required** field or parameter on an endpoint that did exist breaks its clients, so keep that one.
 - You cannot name a request that worked before and now fails or answers differently.
 
 Report each change as its own entry with its own `file:line`. Do not hide a second change inside another entry. If one cause affects many endpoints, make one entry and list the endpoints. If something could not be confirmed from the code, say so in the entry.
@@ -211,4 +211,5 @@ Comparing: {BASE} → {TARGET}
 
 No REST API surface was affected by these changes.
 Changed files: {list — tests, README, internal utilities, etc.}
+Other changes to know about: {list, with who has to act and how, or None}
 ```

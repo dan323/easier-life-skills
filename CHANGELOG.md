@@ -22,7 +22,8 @@ brings the installer changes listed under 1.33.0.
 
 ### Fixed
 - **`find-breaking-rest-api`** - no longer joins a Spring superclass's `@RequestMapping` path with the controller's own:
-  the controller's own mapping replaces it. The eval that expected the opposite is corrected.
+  the controller's own mapping replaces it. The eval that expected the opposite is corrected, and so is one
+  that called a new maximum length non-breaking.
 - **`find-dead-code`** - no longer reports classes that a configuration file registers, one by one or by package; finds
   unused imports, public methods and types in Java projects.
 - **`improve-logging`** - no longer suggests logging an exception where none is in scope, and takes the conditions
