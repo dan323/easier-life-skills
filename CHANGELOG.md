@@ -16,7 +16,13 @@ brings the installer changes listed under 1.33.0.
   `scripts/java_facts.py`, that lists the candidates in a Java project, and check each one in the code before reporting
   it. Both now run on Sonnet instead of Haiku: more accurate, but a run costs more (ADR 0018).
 
+- **`code-audit` plugin v1.2.0** - `find-breaking-rest-api` lists changes outside the REST API (settings, emails, MCP
+  tools) in a section of their own and does not count them as breaking, checks each finding in the code at both
+  revisions, and reads both revisions from git instead of the checked-out files.
+
 ### Fixed
+- **`find-breaking-rest-api`** - no longer joins a Spring superclass's `@RequestMapping` path with the controller's own:
+  the controller's own mapping replaces it. The eval that expected the opposite is corrected.
 - **`find-dead-code`** - no longer reports classes that a configuration file registers, one by one or by package; finds
   unused imports, public methods and types in Java projects.
 - **`improve-logging`** - no longer suggests logging an exception where none is in scope, and takes the conditions
