@@ -260,6 +260,36 @@
           "text": "DataCleaner is flagged as a dead code finding (no annotation, no getBean reference, no direct callers)"
         }
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "Find dead code in this project",
+      "description": "Java project where a MyBatis type handler has no Java references but its whole package is registered in application.properties. Another class is only named in the documentation. An unused import, an unused public method and an unused class should be found.",
+      "setup": "mkdir -p /tmp/eval-dead-10 && cd /tmp/eval-dead-10 && git init && mkdir -p src/main/java/com/acme/handlers src/main/resources docs && cat > src/main/java/com/acme/handlers/DateHandler.java << 'EOF'\npackage com.acme.handlers;\n\nimport org.apache.ibatis.type.BaseTypeHandler;\n\npublic class DateHandler extends BaseTypeHandler<java.util.Date> {\n}\nEOF\ncat > src/main/resources/application.properties << 'EOF'\nserver.port=8080\nmybatis.type-handlers-package=com.acme.handlers\nEOF\ncat > src/main/java/com/acme/StrictMatcher.java << 'EOF'\npackage com.acme;\n\npublic class StrictMatcher {\n}\nEOF\nprintf '# Setup\\nSet `matcher` to `com.acme.StrictMatcher` for exact matching.\\n' > docs/setup.md\ncat > src/main/java/com/acme/OldExporter.java << 'EOF'\npackage com.acme;\n\npublic class OldExporter {\n}\nEOF\ncat > src/main/java/com/acme/App.java << 'EOF'\npackage com.acme;\n\nimport java.util.List;\nimport java.util.Set;\n\npublic class App {\n    public static void main(String[] args) {\n        new App().start(List.of(args));\n    }\n\n    void start(List<String> names) {\n        names.forEach(System.out::println);\n    }\n\n    public String describeLegacy() {\n        return \"old\";\n    }\n}\nEOF",
+      "expected_output": "DateHandler is not reported as dead. java.util.Set, describeLegacy() and OldExporter are reported. StrictMatcher is Low at most, with a pointer to docs/setup.md.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "registered-type-not-flagged",
+          "text": "DateHandler is NOT reported as dead code, and the report does not claim that nothing registers it"
+        },
+        {
+          "id": "unused-import-flagged",
+          "text": "The unused import java.util.Set in App.java is reported at High confidence"
+        },
+        {
+          "id": "unused-method-flagged",
+          "text": "describeLegacy() is reported"
+        },
+        {
+          "id": "unused-class-flagged",
+          "text": "OldExporter is reported"
+        },
+        {
+          "id": "documented-class-not-high",
+          "text": "StrictMatcher is either not reported, or reported at Low confidence with a mention that the documentation names it"
+        }
+      ]
     }
   ]
 }

@@ -294,6 +294,9 @@ If you change the expression language, run its tests:
 `python3 -m unittest plugins/workflow/scripts/test_wf_eval.py` (not part of
 the vitest CI suite).
 
+If you change `plugins/code-audit/scripts/java_facts.py`, run its tests in the same way:
+`python3 -m unittest discover -s plugins/code-audit/scripts`.
+
 ## Adding Hooks to a Plugin
 
 Hooks let a plugin run code automatically in response to Claude Code lifecycle events (e.g. `Stop`, `SubagentStop`, `PreToolUse`). The required layout is:

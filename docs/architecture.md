@@ -38,6 +38,7 @@ easier-life-skills/
 │   ├── code-audit/                    Another multi-skill bundle — three read-only code-quality auditors
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json            "skills": ["./skills/find-dead-code", "./skills/find-breaking-rest-api", "./skills/improve-logging"]
+│   │   ├── scripts/java_facts.py      Lists Java candidates (unused code, logging) for the two skills to judge, with unit tests
 │   │   └── skills/
 │   │       ├── find-dead-code/        SKILL.md + evals/
 │   │       ├── find-breaking-rest-api/

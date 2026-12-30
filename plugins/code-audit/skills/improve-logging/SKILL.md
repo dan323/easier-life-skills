@@ -2,9 +2,9 @@
 name: improve-logging
 description: Audit and improve logging quality across a codebase. Use when the user asks to "improve logging", "fix log levels", "add logging", "review our logs", "make logging consistent", "we have bad logging", or anything about log messages being unclear, missing, or at the wrong severity. Produces a prioritized list of recommendations — does not edit files directly.
 tools: Bash, PowerShell, Read, Glob, Grep, TaskCreate, TaskUpdate
-model: haiku
+model: sonnet
 metadata:
-  version: 1.0
+  version: 1.1
 ---
 
 # Improve Logging
@@ -20,9 +20,18 @@ Before doing any work, call `TaskCreate` for each phase below. Call `TaskUpdate`
 - Detect languages and logging frameworks
 - Establish logging pattern
 - Scan for issues
+- Verify each finding
 - Write report
 
 ## Phase 1: Detect Languages and Logging Frameworks
+
+If the project contains Java, run this first. It takes seconds and covers the whole repository; Phase 3 explains the lists:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/java_facts.py" logging .
+```
+
+Run this command exactly as written and on its own, not chained with `&&`, `;`, pipes or redirections: a permission rule can then allow it by itself. If one command is refused, that says nothing about the others, so do not conclude that Bash is unavailable until this command itself has been refused.
 
 ```bash
 # Identify languages
@@ -130,6 +139,15 @@ logger.info({ orderId, userId }, 'Order placed')
 ```
 
 ## Phase 3: Scan for Issues
+
+**For Java, start with the output of the bundled script from Phase 1.** It contains facts that a search by line cannot see. It lists every catch block that neither logs, throws nor uses the exception; every log call in a catch block that leaves the exception out; messages built with `+` or `String.format`; and every log call with its method, whether an **exception is available** (from an enclosing catch block or a method parameter), and the **conditions around it** (`inside:`). If a list is cut off, run it again with a higher `--limit`.
+
+Work through every list, and judge each entry; they are candidates, not findings:
+
+- **Catch blocks without a trace.** Report the ones that hide a real failure: a database, network, LDAP, file or authentication error turned into `false`, `null` or a 500. When the same failure would look like a normal "no" to the caller, say so, because that is the hardest kind to diagnose. Do not report routine fallbacks: parsing a number and trying another format, or restoring the interrupt flag.
+- **Exception left out.** Report it if the cause is then lost. Skip it if the message already says everything (an expired token, an interrupt), or if the block logs or throws the cause in another way.
+
+If `python3` is missing, or the script fails or is refused, say so and use the searches below. Also use them for other languages.
 
 ### 3a. Missing log statements
 
@@ -286,6 +304,18 @@ Compare each log call against the pattern established in Phase 2:
 - Structured fields used in some places but not others
 - Required fields (from Phase 2) are missing — e.g. a log inside a request handler that omits `request_id`, or a WARN/ERROR log that omits `error`/`err`
 
+## Phase 3f: Verify Each Finding
+
+Search results show one line; whether a finding is right depends on the lines around it. Before a finding goes into the report, read the enclosing method and check:
+
+1. **The code you suggest would compile.** Suggest passing an exception only if one is accessible at that line: from a catch block, a method or callback parameter, or a local variable. Use its real name. Without one there is no cause to add; look for another value that helps, or drop the finding.
+2. **The line can run, and when.** Read every condition around it. A `default` branch that no value reaches never logs. A warning inside "only if X is configured" is not routine: someone asked for X and did not get it.
+3. **How often it runs.** Say "on every message" or "floods the log" only if you have seen the loop or handler that repeats it, and no throttle around it.
+4. **The level fits what happens next**, not only the words in the message.
+5. **Nothing similar was missed in that file.** You have it open: check its other catch blocks and log calls.
+
+Drop what fails. If you did not read the code around a finding, leave it out rather than marking it "not verified". Ten correct findings are worth more than thirty that the reader must check again. Leave out matters of taste, such as rewording a message that already names the failing operation.
+
 ## Phase 4: Output the Report
 
 Group all findings into a single report. Order: **Remove → Missing logs → Wrong level → Poor messages → Inconsistencies**.
@@ -387,6 +417,8 @@ Example:
 - Apply the established pattern to all new log calls going forward.
 - Consider adding a linting rule to enforce log level discipline in CI.
 ```
+
+The counts in the summary must match the findings listed. Close with one or two lines on what was not checked.
 
 If no issues are found in a section, omit that section entirely rather than writing "No issues found."
 
